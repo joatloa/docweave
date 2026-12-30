@@ -1,108 +1,122 @@
-import type { Problem } from "../problem.js";
-import type { Block } from "./blocks.js";
+import type { Block, ComponentBlock, Problem } from "../model.js";
 
 const TAG = /<(\/?)([A-Z][A-Za-z0-9]*)((?:\s+[a-zA-Z][\w-]*(?:=(?:"[^"]*"|'[^']*'))?)*)\s*(\/?)>/y;
 const ATTRIBUTE = /([a-zA-Z][\w-]*)(?:=(?:"([^"]*)"|'([^']*)'))?/g;
 const FENCE = /[ \t]*(`{3,}(?=[^`\n]*(?:\n|$))|~{3,})/y;
+const BACKTICKS = /`+/y;
 
 /**
  * Splits Markdown into component tags and the plain Markdown between them.
+ * Components are not checked yet.
  *
  * An opening tag only counts at the start of a line, or straight after another
  * tag, so prose such as "Vec<String>" is left alone. Code is never scanned.
  */
 export function parseMarkdown(source: string, file: string, problems: Problem[], firstLine = 1): Block[] {
-  const root: Block = { type: "root", props: {}, contents: [], line: firstLine };
-  const stack: { block: Block; tag: string }[] = [{ block: root, tag: "" }];
-  const top = () => stack[stack.length - 1]!;
-  const lineAt = (offset: number) => firstLine + source.slice(0, offset).split("\n").length - 1;
+  const blocks: Block[] = [];
+  /** The tags around the current position, outermost first. */
+  const open: { tag: string; block: ComponentBlock }[] = [];
 
   let position = 0;
+  /** Where the Markdown began that isn't in a block yet. */
   let textStart = 0;
-  let onlyTagsSoFar = true;
+  let canOpenTag = true;
 
-  function flushText(end: number): void {
-    const text = source.slice(textStart, end);
-    if (text.trim() === "") return;
-    const line = lineAt(textStart + text.search(/\S/));
-    top().block.contents.push({ type: "markdown", props: { text: dedent(text) }, contents: [], line });
+  const lineAt = (offset: number) => firstLine + source.slice(0, offset).split("\n").length - 1;
+  const report = (message: string, line = lineAt(position)) => void problems.push({ file, line, message });
+  const add = (block: Block) => void (open.at(-1)?.block.children ?? blocks).push(block);
+
+  /** Turns the Markdown up to here into a block, and continues after what is here. */
+  function endText(next: number): void {
+    const text = source.slice(textStart, position);
+    if (text.trim() !== "") {
+      add({ kind: "markdown", source: dedent(text), line: lineAt(textStart + text.search(/\S/)) });
+    }
+    position = textStart = next;
+  }
+
+  function readTag([whole, slash, tag = "", attributes = "", selfClosing]: RegExpExecArray): void {
+    const line = lineAt(position);
+    endText(position + whole.length);
+
+    if (!slash) {
+      const name = toComponentName(tag);
+      const block: ComponentBlock = { kind: "component", name, options: parseAttributes(attributes), children: [], line };
+      add(block);
+      if (!selfClosing) open.push({ tag, block });
+    } else if (open.at(-1)?.tag === tag) {
+      open.pop();
+    } else {
+      report(`</${tag}> has no matching <${tag}>`, line);
+    }
   }
 
   while (position < source.length) {
-    if (position === 0 || source[position - 1] === "\n") {
-      onlyTagsSoFar = true;
-      const fence = matchAt(FENCE, source, position)?.[1];
-      if (fence) {
-        const close = new RegExp(`\\n[ \\t]*\\${fence[0]}{${fence.length},}[ \\t]*(?=\\n|$)`, "g");
-        close.lastIndex = position;
-        position = close.exec(source) ? close.lastIndex : source.length;
-        continue;
-      }
-    }
+    const isLineStart = position === 0 || source[position - 1] === "\n";
+    if (isLineStart) canOpenTag = true;
 
-    const character = source[position];
-
-    if (character === "`") {
-      const run = /`+/y;
-      run.lastIndex = position;
-      const ticks = run.exec(source)![0];
-      const close = new RegExp(`(?<!\`)${ticks}(?!\`)`, "g");
-      close.lastIndex = position + ticks.length;
-      const end = close.exec(source) ? close.lastIndex : -1;
-      // A code span can't cross a blank line.
-      const isSpan = end !== -1 && !/\n[ \t]*\n/.test(source.slice(position, end));
-      position = isSpan ? end : position + ticks.length;
-      onlyTagsSoFar = false;
+    // ----- Code and escaped characters are skipped
+    const codeEnd = (isLineStart ? endOfFence(source, position) : undefined) ?? endOfCodeSpan(source, position);
+    if (codeEnd !== undefined || source[position] === "\\") {
+      position = codeEnd ?? position + 2;
+      canOpenTag = false;
       continue;
     }
 
-    if (character === "\\") {
-      position += 2;
-      onlyTagsSoFar = false;
-      continue;
-    }
-
+    // ----- Comments are dropped
     if (source.startsWith("<!--", position)) {
-      flushText(position);
       const end = source.indexOf("-->", position);
-      position = textStart = end === -1 ? source.length : end + 3;
+      endText(end === -1 ? source.length : end + 3);
       continue;
     }
 
-    if (character === "<") {
+    // ----- Tags become blocks
+    if (source[position] === "<") {
       const match = matchAt(TAG, source, position);
-      const [whole = "", slash, name = "", attributes = "", selfClosing] = match ?? [];
-      const closesTop = slash === "/" && top().tag === name;
-
-      if (match && (closesTop || onlyTagsSoFar)) {
-        flushText(position);
-        if (closesTop) {
-          stack.pop();
-        } else if (slash) {
-          problems.push({ file, line: lineAt(position), message: `</${name}> has no matching <${name}>` });
-        } else {
-          const block: Block = { type: toType(name), props: parseAttributes(attributes), contents: [], line: lineAt(position) };
-          top().block.contents.push(block);
-          if (!selfClosing) stack.push({ block, tag: name });
-        }
-        position = textStart = position + whole.length;
-        onlyTagsSoFar = true;
+      const closesCurrent = match?.[1] === "/" && open.at(-1)?.tag === match[2];
+      if (match && (closesCurrent || canOpenTag)) {
+        readTag(match);
+        canOpenTag = true;
         continue;
       }
-      if (!match && onlyTagsSoFar && /^<\/?[A-Z]/.test(source.slice(position, position + 3))) {
-        problems.push({ file, line: lineAt(position), message: 'Can\'t read this tag. Options look like name="value"' });
+      if (!match && canOpenTag && /^<\/?[A-Z]/.test(source.slice(position, position + 3))) {
+        report('Can\'t read this tag. Options look like name="value"');
       }
     }
 
-    if (!/\s/.test(character!)) onlyTagsSoFar = false;
+    // ----- Anything else is text
+    if (/\S/.test(source[position]!)) canOpenTag = false;
     position++;
   }
 
-  flushText(source.length);
-  for (const { block, tag } of stack.slice(1)) {
-    problems.push({ file, line: block.line, message: `<${tag}> is never closed` });
-  }
-  return root.contents;
+  // An escape at the very end can move past it.
+  position = source.length;
+  endText(position);
+  for (const { tag, block } of open) report(`<${tag}> is never closed`, block.line);
+  return blocks;
+}
+
+// ----- Code
+
+/** The end of the fenced code block that starts here, if one does. */
+function endOfFence(source: string, position: number): number | undefined {
+  const fence = matchAt(FENCE, source, position)?.[1];
+  if (!fence) return undefined;
+  const close = new RegExp(`\\n[ \\t]*\\${fence[0]}{${fence.length},}[ \\t]*(?=\\n|$)`, "g");
+  close.lastIndex = position;
+  return close.exec(source) ? close.lastIndex : source.length;
+}
+
+/** The end of the `code` that starts here. Backticks that nothing closes are only skipped themselves. */
+function endOfCodeSpan(source: string, position: number): number | undefined {
+  const ticks = matchAt(BACKTICKS, source, position)?.[0];
+  if (!ticks) return undefined;
+  const start = position + ticks.length;
+  const close = new RegExp(`(?<!\`)${ticks}(?!\`)`, "g");
+  close.lastIndex = start;
+  const end = close.exec(source) ? close.lastIndex : undefined;
+  // A code span can't cross a blank line.
+  return end === undefined || /\n[ \t]*\n/.test(source.slice(position, end)) ? start : end;
 }
 
 function matchAt(pattern: RegExp, source: string, position: number): RegExpExecArray | null {
@@ -110,33 +124,33 @@ function matchAt(pattern: RegExp, source: string, position: number): RegExpExecA
   return pattern.exec(source);
 }
 
+// ----- Tags
+
 /** "CodeGroup" in Markdown is "code-group" in YAML. */
-function toType(tag: string): string {
+function toComponentName(tag: string): string {
   return tag.replace(/(?<=[a-z0-9])(?=[A-Z])/g, "-").toLowerCase();
 }
 
 function parseAttributes(source: string): Record<string, unknown> {
-  const props: Record<string, unknown> = {};
-  for (const [, name, double, single] of source.matchAll(ATTRIBUTE)) {
-    props[name!] = double ?? single ?? true;
-  }
-  return props;
+  const options: Record<string, unknown> = {};
+  for (const [, name, double, single] of source.matchAll(ATTRIBUTE)) options[name!] = double ?? single ?? true;
+  return options;
 }
+
+// ----- Text
 
 /** Removes shared indentation, so indented tag contents don't turn into code blocks. */
 function dedent(text: string): string {
-  const lines = text.split("\n");
+  const [first = "", ...rest] = text.split("\n");
 
   // Text that starts mid-line, after a tag, says nothing about indentation.
-  const measured = lines.slice(1).filter((line) => line.trim() !== "");
-
-  const first = lines[0]!;
+  const measured = rest.filter((line) => line.trim() !== "");
   if (first.trim() !== "" && /^\s/.test(first)) measured.push(first);
+  if (measured.length === 0) return text.trim();
 
   const indent = Math.min(...measured.map((line) => line.length - line.trimStart().length));
-  if (!Number.isFinite(indent)) return text.trim();
-
-  return [first.trim() === "" ? "" : first.replace(/^\s+/, (space) => space.slice(indent)), ...lines.slice(1).map((line) => line.slice(indent))]
+  const start = first.trim() === "" ? "" : first.replace(/^\s+/, (space) => space.slice(indent));
+  return [start, ...rest.map((line) => line.slice(indent))]
     .join("\n")
     .replace(/^(?:[ \t]*\n)+/, "")
     .trimEnd();

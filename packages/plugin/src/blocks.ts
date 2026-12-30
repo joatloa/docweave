@@ -1,15 +1,6 @@
+import type { FileUrl, PageHelpers, PageView } from "./context.js";
 import type { Html } from "./html.js";
 import type { OptionSchemas, OptionValues } from "./options.js";
-import type { FileUrl } from "./file-url.js";
-import type { PageView } from "./regions.js";
-
-/** Tools for drawing. Links and icons made with them are checked by the build. */
-export interface PageHelpers {
-  /** Turns a link to a page or file, written as in Markdown, into its final address. */
-  link(href: string): string;
-  /** Draws an icon. */
-  icon(name: string): Html;
-}
 
 /** A block directly inside another one. */
 export interface ChildBlock {

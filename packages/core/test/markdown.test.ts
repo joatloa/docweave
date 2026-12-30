@@ -1,11 +1,20 @@
 import { expect, test } from "vitest";
-import { type Block, createBlockRegistry, parsePage } from "@docweave/core";
+import { type Block, type Problem, createBlockRegistry } from "@docweave/core";
 import { builtInBlocks } from "@docweave/renderer";
+import { checkBlocks } from "../src/content/check-blocks.js";
+import { parseMarkdown } from "../src/content/markdown.js";
+import { parsePage } from "../src/content/page.js";
 
-const parse = (source: string) => parsePage("guide.md", source, createBlockRegistry(builtInBlocks, []).blocks);
-/** A compact view of the block tree: markdown as its text, components as [type, ...children]. */
+const registry = createBlockRegistry(builtInBlocks, [], []);
+function parse(source: string) {
+  const problems: Problem[] = [];
+  const { contents } = parsePage({ file: "guide.md", route: "/guide" }, source, registry, problems);
+  return { contents, problems };
+}
+
+/** A compact view of the block tree: Markdown as its source, components as [name, ...children]. */
 const shape = (blocks: Block[]): unknown[] =>
-  blocks.map(({ type, props, contents }) => (type === "markdown" ? props.text : [type, ...shape(contents)]));
+  blocks.map((block) => (block.kind === "markdown" ? block.source : [block.name, ...shape(block.children)]));
 
 test("splits Markdown and nested tags", () => {
   const { contents, problems } = parse('Before\n\n<Tabs>\n  <Tab title="a">One</Tab>\n  <Tab title="b">`x`</Tab>\n</Tabs>\n\nAfter');
@@ -57,4 +66,18 @@ test.each([
 ])("reports mistakes with a line: %j", (source, line, message) => {
   const { problems } = parse(source);
   expect(problems).toEqual(message === undefined ? [] : [{ file: "guide.md", line, message }]);
+});
+
+test("checking blocks converts options and drops mistakes, without changing what it was given", () => {
+  const problems: Problem[] = [];
+  const written = parseMarkdown('<Example symbols="a, b" />\n<Cards><Card /><Card title="ok" /></Cards>\n<Nope />', "guide.md", problems);
+  const before = structuredClone(written);
+  const checked = checkBlocks(written, registry, "guide.md", problems);
+  expect(shape(checked)).toEqual([["example"], ["cards", ["card"]]]);
+  expect(checked[0]).toMatchObject({ options: { symbols: ["a", "b"] } });
+  expect(problems.map(({ message }) => message)).toEqual([
+    '"card" needs "title"',
+    'Unknown component "nope". If a plugin adds it, list the plugin in docweave.yaml',
+  ]);
+  expect(written).toEqual(before);
 });

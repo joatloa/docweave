@@ -1,38 +1,5 @@
-import type { PageHelpers } from "./blocks.js";
+import type { Example, PageHelpers, PageView, SiteView } from "./context.js";
 import type { Html } from "./html.js";
-
-/** What a plugin can see of a page. It is a copy, so changing it has no effect. */
-export interface PageView {
-  route: string;
-  title: string;
-  description?: string;
-  template: string;
-}
-
-export type NavigationItem =
-  | { route: string; label: string; icon?: string }
-  | { title: string; icon?: string; route?: string; items: NavigationItem[] };
-
-/** What a plugin can see of the site. Pages left out of this build are never included. */
-export interface SiteView {
-  name: string;
-  description?: string;
-  url?: string;
-  repository?: string;
-  pages: readonly { route: string; title: string; description?: string }[];
-  navigation: readonly { label: string; items: NavigationItem[] }[];
-}
-
-/** A code example, whatever the page format it was written in. It is never assumed to be runnable. */
-export interface Example {
-  title?: string;
-  files: readonly { name?: string; language: string; code: string }[];
-  output?: string;
-  /** Names of the API symbols it shows. */
-  symbols: readonly string[];
-  /** Where the author says it can be tried. */
-  playground?: string;
-}
 
 export interface RegionContext extends PageHelpers {
   page: PageView;

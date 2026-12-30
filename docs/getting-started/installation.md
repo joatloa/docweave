@@ -3,15 +3,48 @@ description: Create a site and preview it on your computer.
 icon: download
 ---
 
+This page takes you from nothing to a small working site.
+
 <Callout type="warning" title="Not published yet">
-`npx docweave` doesn't work until the first release. To try Docweave now, clone the repository and run `pnpm install`, `pnpm build` and `pnpm dev`.
+Docweave isn't on npm, so commands that start with `npx docweave` don't work until the first release. Until then, [run it from its source](#run-it-from-source).
 </Callout>
 
-You need [Node](https://nodejs.org) 22.12 or newer. Your library can be written in any language.
+## Requirements
+
+You need [Node](https://nodejs.org) 22.12 or newer. Node is the program that runs Docweave. Your library can be written in any language, and your readers need nothing but a browser.
+
+To see which version you have, open a terminal and run:
+
+```bash
+node --version
+```
+
+If the command isn't found, or the number is lower, install the current version from the Node website.
+
+## Run it from source
+
+You also need [Git](https://git-scm.com) and [pnpm](https://pnpm.io). Download and build Docweave once:
+
+```bash
+git clone https://github.com/joatloa/docweave
+cd docweave
+pnpm install
+pnpm build
+```
+
+`pnpm dev` now previews Docweave's own documentation. To use it for your project, stay in this folder and give the path to yours:
+
+```bash
+pnpm docweave dev ../my-library
+```
+
+Wherever these docs say `npx docweave`, use `pnpm docweave` and end the command with that path.
+
+## Create your site
 
 <Steps>
   <Step title="Write the homepage">
-    Create `docs/index.md` in your project:
+    In your project, create a folder called `docs` with a file called `index.md`:
 
     ```md title="docs/index.md"
     ---
@@ -20,23 +53,29 @@ You need [Node](https://nodejs.org) 22.12 or newer. Your library can be written 
 
     Start with [installation](./guides/installation.md).
     ```
+
+    The part between the `---` lines holds the page's settings. The text of the page is below it.
   </Step>
   <Step title="Add a page">
-    Create the page it links to. The folder becomes a section in the sidebar.
+    Create the page that the homepage links to. The `guides` folder becomes a section in the sidebar.
 
     ```md title="docs/guides/installation.md"
-    Run this command:
+    Run this command to install My library.
     ```
+
+    This page has no title, so Docweave uses the file's name: "Installation".
   </Step>
   <Step title="Preview it">
+    Run this in the folder that contains `docs`:
+
     ```bash
     npx docweave dev
     ```
 
-    Open `http://localhost:4000`. The page updates when you save a file.
+    Open `http://localhost:4000`. Only you can see this preview. It updates when you save a file, and lists any mistakes at the end of the page. Press Ctrl+C in the terminal to stop it.
   </Step>
   <Step title="Name your site">
-    Create `docweave.yaml` next to the `docs` folder. Everything in it is optional.
+    Create `docweave.yaml` next to the `docs` folder, not inside it. Everything in it is optional.
 
     ```yaml title="docweave.yaml"
     name: My library
@@ -46,4 +85,18 @@ You need [Node](https://nodejs.org) 22.12 or newer. Your library can be written 
   </Step>
 </Steps>
 
-Next, read how [files and folders](../writing/files-and-folders.md) become a website, or [publish it](./publishing.md).
+## If something goes wrong
+
+| What you see | What to do |
+|---|---|
+| `There is no docs folder at …` | Run the command in the folder that contains `docs`, or add that folder's path to the command |
+| `There are no pages here` | Create `docs/index.md` |
+| `Couldn't start the server: … EADDRINUSE` | Another program uses port 4000. Add `--port 4001` and open that address |
+
+[Troubleshooting](../reference/troubleshooting.md) explains the other messages.
+
+## Next steps
+
+- Learn how [files and folders](../writing/files-and-folders.md) become addresses and menus.
+- Learn to format text in the [Markdown guide](../writing/markdown.md).
+- [Publish your site](./publishing.md) when it is ready.

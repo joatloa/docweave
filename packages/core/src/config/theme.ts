@@ -1,86 +1,97 @@
-import type { ThemeSettings } from "@docweave/plugin";
 import { isRecord } from "./yaml.js";
 
-/** Every theme setting, and the public CSS property that it sets. */
-export const THEME_PROPERTIES = {
-  colors: ["background", "surface", "raised", "text", "muted", "border", "accent", "info", "warning", "danger", "success"],
-  fonts: ["body", "code"],
-  sizes: ["text", "space", "corners", "borders", "content", "sidebar"],
-} as const;
+interface SettingGroup {
+  /** Each setting becomes a public CSS property: this and its name. */
+  prefix: string;
+  names: readonly string[];
+  /** Values go into a stylesheet as they are, so nothing that could end a declaration is allowed. */
+  pattern: RegExp;
+  expected: string;
+}
 
-const PREFIX = { colors: "--dw-color-", fonts: "--dw-font-", sizes: "--dw-size-" } as const;
-const COLOR = /^[#\w(),.%/ -]+$/;
-const FONT = /^[\w "',-]+$/;
-const SIZE = /^(0|\d*\.?\d+(px|rem|em|ch|vw|%))$/;
+/** Every theme setting. `ThemeSettings` in the plugin contract has the same names as types. */
+const GROUPS: Record<string, SettingGroup> = {
+  colors: {
+    prefix: "--dw-color-",
+    names: [
+      "background",
+      "surface",
+      "raised",
+      "text",
+      "muted",
+      "border",
+      "accent",
+      "info",
+      "warning",
+      "danger",
+      "success",
+    ],
+    pattern: /^[#\w(),.%/ -]+$/,
+    expected: 'must be a colour, or have a "light" and a "dark" colour',
+  },
+  fonts: {
+    prefix: "--dw-font-",
+    names: ["body", "code"],
+    pattern: /^[\w "',-]+$/,
+    expected: "must be one or more font names",
+  },
+  sizes: {
+    prefix: "--dw-size-",
+    names: ["text", "space", "corners", "borders", "content", "sidebar"],
+    pattern: /^(0|\d*\.?\d+(px|rem|em|ch|vw|%))$/,
+    expected: "must be a size, such as 16px or 1rem",
+  },
+};
 
 type Report = (path: string[], message: string) => void;
 
 /** Checks theme settings from `docweave.yaml` or a plugin, and returns them as CSS properties. */
 export function readTheme(value: unknown, report: Report): Record<string, string> {
-  const properties: Record<string, string> = {};
-
-  if (value === undefined) return properties;
-
+  if (value === undefined) return {};
   if (!isRecord(value)) {
     report([], '"theme" must be a group of settings');
-    return properties;
+    return {};
   }
 
-  for (const [group, settings] of Object.entries(value)) {
-    if (!isGroup(group)) {
-      report([group], `Unknown setting "${group}". A theme has: ${Object.keys(THEME_PROPERTIES).join(", ")}`);
-    } else if (!isRecord(settings)) {
-      report([group], `"${group}" must be a group of settings`);
-    } else {
-      for (const [name, setting] of Object.entries(settings)) {
-        if (!(THEME_PROPERTIES[group] as readonly string[]).includes(name)) {
-          report([group, name], `Unknown setting "${name}". ${group} has: ${THEME_PROPERTIES[group].join(", ")}`);
-          continue;
-        }
+  const properties: Record<string, string> = {};
+  for (const [groupName, settings] of Object.entries(value)) {
+    const group = Object.hasOwn(GROUPS, groupName) ? GROUPS[groupName] : undefined;
+    if (!group) {
+      report([groupName], `Unknown setting "${groupName}". A theme has: ${Object.keys(GROUPS).join(", ")}`);
+      continue;
+    }
+    if (!isRecord(settings)) {
+      report([groupName], `"${groupName}" must be a group of settings`);
+      continue;
+    }
 
-        const css = toCss(group, name, setting);
-
-        if (css === undefined) {
-          report([group, name], EXPECTED[group](name));
-        } else {
-          properties[`${PREFIX[group]}${name}`] = css;
-        }
+    for (const [name, setting] of Object.entries(settings)) {
+      if (!group.names.includes(name)) {
+        report([groupName, name], `Unknown setting "${name}". ${groupName} has: ${group.names.join(", ")}`);
+        continue;
       }
+      const css = toCss(groupName, name, setting, group.pattern);
+      if (css === undefined) report([groupName, name], `"${name}" ${group.expected}`);
+      else properties[`${group.prefix}${name}`] = css;
     }
   }
-
   return properties;
 }
 
-const EXPECTED = {
-  colors: (name: string) => `"${name}" must be a colour, or have a "light" and a "dark" colour`,
-  fonts: (name: string) => `"${name}" must be one or more font names`,
-  sizes: (name: string) => `"${name}" must be a size, such as 16px or 1rem`,
-};
+function toCss(group: string, name: string, value: unknown, pattern: RegExp): string | undefined {
+  const isValid = (text: unknown): text is string => typeof text === "string" && pattern.test(text);
 
-function toCss(group: keyof ThemeSettings, name: string, value: unknown): string | undefined {
   if (group === "colors" && isRecord(value)) {
     const { light, dark, ...rest } = value;
-
-    if (!isMatch(COLOR, light) || !isMatch(COLOR, dark) || Object.keys(rest).length > 0) return undefined;
-
+    if (!isValid(light) || !isValid(dark) || Object.keys(rest).length > 0) return undefined;
     return `light-dark(${light}, ${dark})`;
   }
 
   // YAML reads `corners: 0` as a number.
   const text = value === 0 ? "0" : value;
-  const pattern = { colors: COLOR, fonts: FONT, sizes: SIZE }[group];
-
-  if (!isMatch(pattern, text)) return undefined;
+  if (!isValid(text)) return undefined;
 
   // A fallback keeps text readable if the named font isn't available.
-  return group === "fonts" && !text.includes(",") ? `${text}, ${name === "code" ? "monospace" : "sans-serif"}` : text;
-}
-
-function isMatch(pattern: RegExp, value: unknown): value is string {
-  return typeof value === "string" && pattern.test(value);
-}
-
-function isGroup(name: string): name is keyof typeof THEME_PROPERTIES {
-  return Object.hasOwn(THEME_PROPERTIES, name);
+  if (group === "fonts" && !text.includes(",")) return `${text}, ${name === "code" ? "monospace" : "sans-serif"}`;
+  return text;
 }

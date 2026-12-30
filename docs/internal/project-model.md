@@ -120,6 +120,8 @@ Built. The [user guide](../writing/internal-docs.md) covers use.
 
 There are two, and one contains the other: internal readers see everything public ones do. That gives one rule for inheritance (the strictest wins) and one for links (never from public to internal).
 
+**A page's subject is not its audience.** A public page may explain how a library works inside, as some readers want to know. `internal` is for what only maintainers need, and nothing is guessed from a folder's name.
+
 **`private` is not an audience.** It means nobody. **`unlisted` isn't one either.** It is about being listed, not about who may read, and shares a setting with audiences only because that is convenient. One consequence is that a page can't be both: an internal page in an unlisted folder is listed in the internal site. Splitting them into `visibility` and `listed` is an [open question](./plan.md#open-questions).
 
 ### Why internal pages can't leak
@@ -158,7 +160,7 @@ Today one build has one docs folder, one plan and one navigation. A library adds
 
 | Step | Change |
 |---|---|
-| Read | `loadProject` reads several docs folders. A file is identified by library and path |
+| Read | `loadProject` reads several docs folders, so a project has several `SourceDocs`. A file is identified by library and path |
 | Routes | `planRoutes` runs per library, unchanged. A new step adds each library's address and finds conflicts between them |
 | Navigation | `buildSite` runs per library, unchanged, which is what makes a space look the same alone |
 | Links | `resolveLink` needs every docs folder, to know which library a path is in |

@@ -34,6 +34,21 @@ pnpm dev      # this site at http://localhost:4000
 | Why was something decided? | [Decisions](./decisions.md) |
 | What comes next? | [Plan](./plan.md) |
 
+New here? Read the public [How it works](../getting-started/how-it-works.md) first, then [Architecture](./architecture.md). The public [glossary](../reference/glossary.md) explains the words users see, and the [project model](./project-model.md#the-idea) those used in the code.
+
+## Making a change
+
+| To change | Start in | Also update |
+|---|---|---|
+| A setting in `docweave.yaml` or `layout.yaml` | `core/src/config`, and its type in `core/src/model.ts` | Its [reference page](../reference/docweave-file.md) |
+| A theme setting | `core/src/config/theme.ts`, `plugin/src/theme.ts`, `renderer/src/theme/styles.ts` | [Theme](../extending/theme.md) |
+| A built-in component | `renderer/src/content/built-in-blocks.ts` | [Components](../writing/components.md) |
+| A region or hook | `plugin/src`, and `cli/src/plugins/contributions.ts` | [Regions and hooks](../extending/regions-and-hooks.md), [plugin API](../reference/plugin-api.md) |
+| A command or option | `cli/src/index.ts`, `cli/src/commands` | [Command line](../reference/cli.md) |
+| The text of a message | Where it is reported | [Troubleshooting](../reference/troubleshooting.md), if it is listed |
+
+Run `pnpm test` and `pnpm check` before you open a pull request. CI runs both on Linux and Windows, and tries the packed npm package too.
+
 ## Keeping docs true
 
 1. **One home for each fact.** What a user can do is in the public docs, and only there. These pages link to it and add the reasons and the internals.

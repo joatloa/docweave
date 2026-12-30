@@ -13,6 +13,12 @@ export function rootFrom(route: string): string {
   return route === "/" ? "./" : "../".repeat(route.split("/").length - 1);
 }
 
+/** The full public address of a page. */
+export function pageUrl(siteUrl: string, route: string): string {
+  const path = route === "/" ? "" : `${encodePath(route.slice(1))}/`;
+  return `${siteUrl.replace(/\/+$/, "")}/${path}`;
+}
+
 export function encodePath(path: string): string {
   return path.split("/").map(encodeURIComponent).join("/");
 }

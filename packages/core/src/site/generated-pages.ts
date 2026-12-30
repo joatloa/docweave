@@ -1,0 +1,50 @@
+import type { Block, ComponentBlock, NavItem, Page } from "../model.js";
+import { type Folder, pagesIn } from "./navigation.js";
+import { omitUndefined } from "./plugin-views.js";
+
+/** The page at the address of a folder without an index: a card for each item. */
+export function overviewPage(folder: Folder, items: NavItem[]): Page {
+  const isRoot = folder.path === "";
+  return {
+    file: isRoot ? "index.md" : `${folder.path}/index.md`,
+    route: folder.route,
+    title: isRoot ? "Home" : folder.title,
+    label: "Overview",
+    template: "doc",
+    visibility: "public",
+    contents: [component("cards", {}, items.map(toCard))],
+    isGenerated: true,
+  };
+}
+
+function toCard(item: NavItem): ComponentBlock {
+  if (item.kind === "page") {
+    const { title, route, icon, description } = item.page;
+    return component("card", { title, href: route, icon }, description === undefined ? [] : [markdown(description)]);
+  }
+  const { title, route, icon } = item.folder;
+  return component("card", { title, href: route ?? pagesIn(item.folder)[0]?.route, icon }, []);
+}
+
+export const NOT_FOUND_ROUTE = "/404.html";
+
+export function notFoundPage(): Page {
+  return {
+    file: "404.md",
+    route: NOT_FOUND_ROUTE,
+    title: "Page not found",
+    label: "Page not found",
+    template: "page",
+    visibility: "public",
+    contents: [markdown("There is no page at this address. [Go to the homepage](/).")],
+    isGenerated: true,
+  };
+}
+
+function component(name: string, options: Record<string, unknown>, children: Block[]): ComponentBlock {
+  return { kind: "component", name, options: omitUndefined(options), children, line: 1 };
+}
+
+function markdown(source: string): Block {
+  return { kind: "markdown", source, line: 1 };
+}

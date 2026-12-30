@@ -1,68 +1,47 @@
-import { INHERITABLE, type Inheritable, readInheritable } from "../config/layout.js";
-import { SettingsReader, defined } from "../config/settings-reader.js";
-import { type ParsedYaml, cleanSource, parseYaml } from "../config/yaml.js";
-import type { Problem } from "../problem.js";
-import { type Block, type BlockRegistry, validateBlocks } from "./blocks.js";
+import { readPageSettings } from "../config/page-settings.js";
+import { cleanSource, parseYaml } from "../config/yaml.js";
+import type { Problem, SourcePage } from "../model.js";
+import type { BlockRegistry } from "./block-registry.js";
+import { checkBlocks } from "./check-blocks.js";
 import { parseMarkdown } from "./markdown.js";
 import { blocksFromYaml } from "./yaml-blocks.js";
 
 const FRONT_MATTER = /^---[ \t]*\n([\s\S]*?\n)?---[ \t]*(?:\n|$)/;
 
-/** What a page says about itself. The filesystem and its folders say the rest. */
-export interface PageSettings extends Inheritable {
-  title?: string;
-  /** A shorter name for the sidebar. */
-  label?: string;
-  description?: string;
-  icon?: string;
-  tab?: boolean;
-}
-
-export interface ParsedPage {
-  file: string;
-  settings: PageSettings;
-  contents: Block[];
-  problems: Problem[];
-}
-
-/** Parses one page. It always returns a page, so one mistake never hides the others. */
-export function parsePage(file: string, source: string, blocks: BlockRegistry): ParsedPage {
-  const problems: Problem[] = [];
-  const text = cleanSource(source);
+/** Parses one page file. It always returns a page, so one mistake never hides the others. */
+export function parsePage(
+  { file, route }: { file: string; route: string },
+  source: string,
+  registry: BlockRegistry,
+  problems: Problem[],
+): SourcePage {
   const isMarkdown = file.endsWith(".md");
-  let yaml: ParsedYaml;
-  let contents: Block[];
+  const { yaml, blocks } = isMarkdown
+    ? splitMarkdownPage(file, cleanSource(source), problems)
+    : splitDataPage(file, cleanSource(source), problems);
 
-  if (isMarkdown) {
-    const matter = FRONT_MATTER.exec(text);
-    const head = matter?.[0] ?? "";
-
-    yaml = parseYaml(matter?.[1] ?? "", file, problems, 2);
-    contents = parseMarkdown(text.slice(head.length), file, problems, head.split("\n").length);
-  } else {
-    yaml = parseYaml(text, file, problems);
-    contents = blocksFromYaml(yaml, file, problems);
-
-    if (problems.length === 0 && yaml.data.contents === undefined) {
-      problems.push({ file, message: 'This page has no `contents`. If it is data and not a page, start its name with "_"' });
-    }
-  }
-
-  const read = new SettingsReader(yaml, file, problems);
-
-  const keys = ["title", "label", "description", "icon", "tab", ...INHERITABLE];
-  const data = read.group(yaml.data, [], isMarkdown ? keys : [...keys, "contents"], { order: '"order" goes in the folder\'s layout.yaml' }) ?? {};
-
-  const settings: PageSettings = {
-    ...defined<PageSettings>({
-      title: read.text(data, "title"),
-      label: read.text(data, "label"),
-      description: read.text(data, "description"),
-      icon: read.icon(data),
-      tab: read.flag(data, "tab"),
-    }),
-    ...readInheritable(read, data, file),
+  return {
+    file,
+    route,
+    source,
+    settings: readPageSettings(yaml, file, isMarkdown, problems),
+    contents: checkBlocks(blocks, registry, file, problems),
   };
+}
 
-  return { file, settings, contents: validateBlocks(contents, blocks, file, problems), problems };
+/** Settings are between `---` lines, and everything below is content. */
+function splitMarkdownPage(file: string, text: string, problems: Problem[]) {
+  const [head = "", settings = ""] = FRONT_MATTER.exec(text) ?? [];
+  const yaml = parseYaml(settings, file, problems, 2);
+  return { yaml, blocks: parseMarkdown(text.slice(head.length), file, problems, head.split("\n").length) };
+}
+
+/** YAML and JSON pages have settings, and blocks under `contents`. */
+function splitDataPage(file: string, text: string, problems: Problem[]) {
+  const yaml = parseYaml(text, file, problems);
+  if (yaml.isValid && yaml.data.contents === undefined) {
+    const message = 'This page has no `contents`. If it is data and not a page, start its name with "_"';
+    problems.push({ file, message });
+  }
+  return { yaml, blocks: blocksFromYaml(yaml, file, problems) };
 }

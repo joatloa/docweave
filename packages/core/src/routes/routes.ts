@@ -1,51 +1,45 @@
-import type { Problem } from "../problem.js";
+import type { Problem } from "../model.js";
 
-/** A page file and the address it is published at. */
+/** Which files become pages, and at which address. */
+export interface RoutePlan {
+  pages: PageRoute[];
+  /** Folders that hold at least one page, directly or further down. */
+  folders: FolderRoute[];
+  /** Paths of `layout.yaml` files. */
+  layouts: string[];
+}
+
 export interface PageRoute {
   file: string;
   route: string;
 }
 
-/** A folder that holds at least one page, directly or further down. The docs folder itself is "". */
 export interface FolderRoute {
   path: string;
   route: string;
-  /** `(group)` folders organise files but add nothing to the address. */
   isGroup: boolean;
-}
-
-export interface RoutePlan {
-  pages: PageRoute[];
-  folders: FolderRoute[];
-  /** Paths of `layout.yaml` files. */
-  layouts: string[];
-  problems: Problem[];
 }
 
 const PAGE_FILE = /^(.+)\.(md|yaml|json)$/;
 const GROUP = /^\(([^()]+)\)$/;
 
-/**
- * Decides which files become pages and at which address, using only their
- * paths. Paths are relative to the docs folder and use `/`.
- */
-export function planRoutes(paths: string[]): RoutePlan {
-  const problems: Problem[] = [];
+/** Uses only paths, which are relative to the docs folder and use `/`. */
+export function planRoutes(paths: string[], problems: Problem[]): RoutePlan {
   const pages: PageRoute[] = [];
   const layouts: string[] = [];
 
   for (const file of [...paths].sort()) {
     if (isExcluded(file)) continue;
 
-    const name = file.slice(file.lastIndexOf("/") + 1);
+    const name = lastSegment(file);
     if (name === "layout.yaml") {
       layouts.push(file);
       continue;
     }
 
-    const problem = nameProblem(file, name);
-    if (problem !== undefined) {
-      problems.push({ file, message: problem });
+    const message = nameProblem(file, name);
+    if (message !== undefined) {
+      problems.push({ file, message });
       continue;
     }
 
@@ -54,28 +48,34 @@ export function planRoutes(paths: string[]): RoutePlan {
   }
 
   const folders = foldersOf(pages);
-
-  return { pages: withoutConflicts(pages, folders, problems), folders, layouts, problems };
+  return { pages: withoutConflicts(pages, folders, problems), folders, layouts };
 }
 
 /** The address of a page file, or undefined if the file is not a page. */
 export function fileToRoute(file: string): string | undefined {
   const segments = file.split("/");
-
   const last = segments.pop() ?? "";
   const name = PAGE_FILE.exec(last)?.[1];
-
   if (name === undefined || last === "layout.yaml" || isExcluded(file)) return undefined;
 
   return folderRoute(name === "index" ? segments : [...segments, name]);
 }
 
+/** Where the settings of a folder are. */
+export function layoutFileOf(folder: string): string {
+  return folder === "" ? "layout.yaml" : `${folder}/layout.yaml`;
+}
+
+// ----- Paths
+
 /** Splits "guides/auth.md" into its folder, "guides", and its name, "auth". */
 export function splitPath(file: string): { folder: string; name: string } {
-
   const slash = file.lastIndexOf("/");
-
   return { folder: file.slice(0, Math.max(slash, 0)), name: file.slice(slash + 1).replace(/\.(md|yaml|json)$/, "") };
+}
+
+export function lastSegment(path: string): string {
+  return path.slice(path.lastIndexOf("/") + 1);
 }
 
 /** "(learn)" is "learn"; other names are unchanged. */
@@ -92,32 +92,8 @@ function folderRoute(segments: string[]): string {
   return `/${segments.filter((segment) => !GROUP.test(segment)).join("/")}`;
 }
 
-function nameProblem(file: string, name: string): string | undefined {
-  if (name === "docweave.yaml") return "docweave.yaml belongs next to the docs folder, not inside it";
-  if (name === "layout.json") return "Folder settings must be in layout.yaml";
-  if (name.endsWith(".yml")) return `Use the .yaml extension: ${name.replace(/yml$/, "yaml")}`;
-
-  if (!PAGE_FILE.test(name)) return undefined;
-
-  const segments = file.split("/");
-  const reserved = segments.find((segment) => /^[[@]/.test(segment));
-
-  if (reserved !== undefined) return `Names can't start with "${reserved[0]}"`;
-
-  const folders = segments.slice(0, -1);
-
-  if (folders.includes("index")) return 'A folder can\'t be called "index"';
-
-  if (/^index\./.test(name) && GROUP.test(folders.at(-1) ?? "")) {
-    return `A group has no address, so ${folders.at(-1)} can't have an index`;
-  }
-
-  return undefined;
-}
-
 function foldersOf(pages: PageRoute[]): FolderRoute[] {
   const paths = new Set([""]);
-
   for (const { file } of pages) {
     const segments = file.split("/").slice(0, -1);
     segments.forEach((_, index) => paths.add(segments.slice(0, index + 1).join("/")));
@@ -126,8 +102,28 @@ function foldersOf(pages: PageRoute[]): FolderRoute[] {
   // Sorting puts every folder after the one that contains it.
   return [...paths].sort().map((path) => {
     const segments = path === "" ? [] : path.split("/");
-    return { path, route: folderRoute(segments), isGroup: GROUP.test(segments.at(-1) ?? "") };
+    return { path, route: folderRoute(segments), isGroup: GROUP.test(lastSegment(path)) };
   });
+}
+
+// ----- Mistakes
+
+function nameProblem(file: string, name: string): string | undefined {
+  if (name === "docweave.yaml") return "docweave.yaml belongs next to the docs folder, not inside it";
+  if (name === "layout.json") return "Folder settings must be in layout.yaml";
+  if (name.endsWith(".yml")) return `Use the .yaml extension: ${name.replace(/yml$/, "yaml")}`;
+  if (!PAGE_FILE.test(name)) return undefined;
+
+  const segments = file.split("/");
+  const reserved = segments.find((segment) => /^[[@]/.test(segment));
+  if (reserved !== undefined) return `Names can't start with "${reserved[0]}"`;
+
+  const folders = segments.slice(0, -1);
+  if (folders.includes("index")) return 'A folder can\'t be called "index"';
+  if (/^index\./.test(name) && GROUP.test(folders.at(-1) ?? "")) {
+    return `A group has no address, so ${folders.at(-1)} can't have an index`;
+  }
+  return undefined;
 }
 
 /**
@@ -142,7 +138,8 @@ function withoutConflicts(pages: PageRoute[], folders: FolderRoute[], problems: 
     const key = folder.route.toLowerCase();
     const other = folderByRoute.get(key);
     if (other) {
-      problems.push({ file: `${folder.path}/`, message: `"${other.path}/" and "${folder.path}/" share the address ${folder.route}` });
+      const message = `"${other.path}/" and "${folder.path}/" share the address ${folder.route}`;
+      problems.push({ file: `${folder.path}/`, message });
     } else {
       folderByRoute.set(key, folder);
     }
@@ -150,21 +147,22 @@ function withoutConflicts(pages: PageRoute[], folders: FolderRoute[], problems: 
 
   const pageByRoute = new Map<string, PageRoute>();
   for (const page of pages) {
-    const key = page.route.toLowerCase();
+    const { file, route } = page;
+    const key = route.toLowerCase();
     const other = pageByRoute.get(key);
-    const sameName = splitPath(page.file).name === "index" ? undefined : folderByRoute.get(key);
+    const folder = splitPath(file).name === "index" ? undefined : folderByRoute.get(key);
+
     if (other) {
-      const difference = other.route === page.route ? "" : ", because addresses that differ only in capitals are the same on many hosts";
-      problems.push({ file: page.file, message: `"${other.file}" and "${page.file}" share the address ${page.route}${difference}` });
-      continue;
+      const reason = ", because addresses that differ only in capitals are the same on many hosts";
+      const message = `"${other.file}" and "${file}" share the address ${route}${other.route === route ? "" : reason}`;
+      problems.push({ file, message });
+    } else if (folder) {
+      const index = `${folder.path}/index${file.slice(file.lastIndexOf("."))}`;
+      const message = `"${file}" and the folder "${folder.path}/" share the address ${route}. Move the page to "${index}"`;
+      problems.push({ file, message });
+    } else {
+      pageByRoute.set(key, page);
     }
-    if (sameName) {
-      const extension = page.file.slice(page.file.lastIndexOf("."));
-      const message = `"${page.file}" and the folder "${sameName.path}/" share the address ${page.route}. Move the page to "${sameName.path}/index${extension}"`;
-      problems.push({ file: page.file, message });
-      continue;
-    }
-    pageByRoute.set(key, page);
   }
   return [...pageByRoute.values()];
 }

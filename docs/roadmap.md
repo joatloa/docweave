@@ -3,6 +3,8 @@ template: landing
 tab: true
 ---
 
+Docweave is an early version. This page says what you can rely on now and what is planned. Plans can change, and there are no dates.
+
 ## Works today
 
 - Pages, addresses and navigation from files and folders

@@ -1,9 +1,13 @@
 import { LineCounter, parseDocument } from "yaml";
-import type { Problem } from "../problem.js";
+import type { Problem } from "../model.js";
+
+export type Path = (string | number)[];
 
 export interface ParsedYaml {
   data: Record<string, unknown>;
-  lineOf(path: (string | number)[]): number;
+  /** False if there was a mistake in the YAML itself. `data` is then empty. */
+  isValid: boolean;
+  lineOf(path: Path): number;
 }
 
 /** Reads YAML, or JSON since it is valid YAML, keeping line numbers for error messages. */
@@ -21,6 +25,7 @@ export function parseYaml(source: string, file: string, problems: Problem[], fir
 
   return {
     data: isRecord(value) ? value : {},
+    isValid: document.errors.length === 0 && isRecord(value),
     lineOf(path) {
       const node = document.getIn(path, true) as { range?: [number, number, number] } | undefined;
       return node?.range ? toLine(node.range[0]) : firstLine;

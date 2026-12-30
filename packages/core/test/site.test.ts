@@ -1,14 +1,27 @@
 import { expect, test } from "vitest";
-import { type NavItem, type Visibility, buildSite, createManifest, pagesIn, parseLayout, parsePage, planRoutes } from "@docweave/core";
+import {
+  type NavItem,
+  type Problem,
+  type SiteOptions,
+  buildSite,
+  createManifest,
+  pagesIn,
+  parseConfig,
+  parseDocs,
+  planRoutes,
+  viewSite,
+} from "@docweave/core";
 
-function site(files: Record<string, string>, isIncluded: (visibility: Visibility) => boolean = () => true) {
-  const plan = planRoutes(Object.keys(files));
-  const pages = new Map(plan.pages.map(({ file }) => [file, parsePage(file, files[file]!, new Map())]));
-  const layouts = new Map(plan.layouts.map((file) => [file, parseLayout(file, files[file]!).settings]));
-  return buildSite(plan, pages, layouts, isIncluded);
+const PREVIEW: SiteOptions = { audience: "public", isPreview: true };
+
+function site(files: Record<string, string>, options = PREVIEW, config = "name: Site") {
+  const problems: Problem[] = [];
+  const docs = parseDocs(planRoutes(Object.keys(files), []), new Map(Object.entries(files)), new Map(), []);
+  return { ...buildSite(parseConfig(config, "folder", []), docs, options, problems), problems };
 }
+const manifest = (result: ReturnType<typeof site>) => createManifest(viewSite(result));
 const outline = (items: NavItem[]): unknown[] =>
-  items.map((item) => (item.type === "page" ? item.page.label : [item.folder.title, ...outline(item.folder.items)]));
+  items.map((item) => (item.kind === "page" ? item.page.label : [item.folder.title, ...outline(item.folder.items)]));
 const tabs = (files: Record<string, string>) => site(files).tabs.map(({ label, items }) => [label, ...outline(items)]);
 const matter = (yaml: string) => `---\n${yaml}\n---\n`;
 
@@ -81,10 +94,10 @@ test("defaults are inherited, replaced by nearer values, and folder settings are
   };
   const byFile = Object.fromEntries(site(files).pages.map((page) => [page.file, page]));
   expect(byFile["a/one.md"]).toMatchObject({ template: "landing", hero: { title: "Root", file: "layout.yaml" } });
-  expect(byFile["a/one.md"]).not.toHaveProperty("icon");
+  expect(byFile["a/one.md"]!.icon).toBeUndefined();
   expect(byFile["a/two.md"]).toMatchObject({ template: "doc" });
   expect(byFile["a/b/three.md"]).toMatchObject({ template: "landing", hero: { title: "Nested", file: "a/b/layout.yaml" } });
-  expect(byFile["a/b/three.md"]!.hero).not.toHaveProperty("description");
+  expect(byFile["a/b/three.md"]!.hero!.description).toBeUndefined();
   expect(byFile["four.md"]).toMatchObject({ template: "page" });
 });
 
@@ -96,18 +109,45 @@ test("the strictest visibility wins, and excluded pages leave no trace", () => {
     "open.md": "",
     "quiet.md": matter("visibility: unlisted"),
   };
-  const result = site(files, (visibility) => visibility !== "private");
+  const result = site(files, { audience: "internal" });
   expect(result.problems).toEqual([]);
   expect(result.pages.map(({ route }) => route).sort()).toEqual(["/", "/open", "/quiet"]);
-  expect(JSON.stringify([createManifest("X", result), result.pages])).not.toMatch(/hush|secret/i);
+  expect(JSON.stringify([manifest(result), result.pages])).not.toMatch(/hush|secret/i);
   expect(result.tabs.flatMap(pagesIn).map(({ route }) => route)).toEqual(["/open"]);
+});
+
+test("visibility, audience and preview are separate", () => {
+  const files = {
+    "a.md": "",
+    "b.md": matter("visibility: unlisted"),
+    "c.md": matter("visibility: internal"),
+    "d.md": matter("visibility: private"),
+  };
+  const written = (options: SiteOptions) => {
+    const { pages, config } = site(files, options, "url: https://x.example");
+    const isWritten = pages.filter(({ isGenerated }) => !isGenerated);
+    return [isWritten.map(({ route }) => route).join(" "), config.url];
+  };
+  expect(written({ audience: "public" })).toEqual(["/a /b", "https://x.example"]);
+  expect(written({ audience: "internal" })).toEqual(["/a /b /c", undefined]);
+  // A preview changes what the author sees, and not who the site is for.
+  expect(written({ audience: "public", isPreview: true })).toEqual(["/a /b /c /d", "https://x.example"]);
+});
+
+test("a public page may explain the library's internals", () => {
+  const files = { "internals/layout.yaml": "title: Internals", "internals/private-api.md": matter("title: Internal design") };
+  const { pages, tabs: shown } = site(files, { audience: "public" });
+  expect(pages.find(({ route }) => route === "/internals/private-api")).toMatchObject({ visibility: "public" });
+  expect(shown.flatMap(pagesIn).map(({ title }) => title)).toEqual(["Internal design"]);
 });
 
 test("a folder without an index gets a generated page outside the sidebar", () => {
   const result = site({ "guides/a.md": matter("title: A\ndescription: About A"), "guides/more/b.md": "" });
   const overview = result.pages.find(({ route }) => route === "/guides")!;
   expect(overview.isGenerated).toBe(true);
-  expect(overview.contents[0]!.contents.map(({ props }) => props)).toEqual([
+  const [cards] = overview.contents;
+  const options = cards?.kind === "component" && cards.children.map((card) => card.kind === "component" && card.options);
+  expect(options).toEqual([
     { title: "A", href: "/guides/a" },
     { title: "More", href: "/guides/more" },
   ]);
@@ -122,7 +162,7 @@ test("an unlisted index is not replaced by a generated page", () => {
 
 test("the manifest describes listed pages and the navigation", () => {
   const result = site({ "index.md": "", "g/layout.yaml": "icon: star", "g/a.md": matter("description: D") });
-  expect(createManifest("Site", result)).toEqual({
+  expect(manifest(result)).toEqual({
     version: 1,
     name: "Site",
     pages: [
@@ -134,6 +174,15 @@ test("the manifest describes listed pages and the navigation", () => {
       { label: "Docs", items: [{ title: "G", icon: "star", route: "/g", items: [{ route: "/g/a", label: "A" }] }] },
     ],
   });
+});
+
+test("plugins see missing values as absent, never as undefined", () => {
+  const { pages, navigation } = viewSite(site({ "g/a.md": "", "(h)/b.md": "" }));
+  expect(Object.keys(pages[0]!)).toEqual(["route", "title"]);
+  expect(navigation[0]!.items.map((item) => Object.keys(item))).toEqual([
+    ["title", "route", "items"],
+    ["title", "items"],
+  ]);
 });
 
 test("a large, deep site is planned quickly", () => {

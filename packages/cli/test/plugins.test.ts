@@ -4,10 +4,9 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
-import type { Visibility } from "@docweave/core";
 import { type Contributions, defineBlock, html, raw } from "@docweave/plugin";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { generate } from "../src/output/generate.js";
+import { generateSite } from "../src/output/generate.js";
 import { loadProject } from "../src/project.js";
 
 let root: string;
@@ -23,8 +22,6 @@ async function write(files: Record<string, string>): Promise<void> {
   }
 }
 
-const isPublic = (visibility: Visibility) => visibility === "public" || visibility === "unlisted";
-
 /** Builds in memory with plugins given as what their \`setup\` returns. */
 async function build(files: Record<string, string>, ...plugins: Contributions[]) {
   await write(files);
@@ -32,7 +29,7 @@ async function build(files: Record<string, string>, ...plugins: Contributions[])
     setting: { use: `p${index}`, options: {}, line: 1 },
     plugin: { name: `p${index}`, api: 1, setup: () => parts },
   }));
-  const { files: output, problems } = await generate(await loadProject(root, { plugins: loaded }), { isIncluded: isPublic });
+  const { files: output, problems } = await generateSite(await loadProject(root, { plugins: loaded }), { audience: "public" });
   return { text: (path: string) => String(output.get(path)), has: (path: string) => output.has(path), all: output, problems: problems.map(({ file, line, message }) => `${file}${line === undefined ? "" : `:${line}`}: ${message}`) };
 }
 

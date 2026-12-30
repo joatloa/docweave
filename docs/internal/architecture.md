@@ -7,17 +7,37 @@ description: How files become a website, and the rules that keep it simple.
 
 `docs/` is only ever read. The output is only ever generated, and is not committed.
 
-## Packages
+## The document model
 
 ```text
-docweave.yaml + docs/  ->  core  ->  renderer  ->  cli  ->  dist/
+docweave.yaml + docs/
+  │ loadProject    read files, start plugins, parse        cli/src/project.ts
+  ▼
+Project            settings, pages and folders as written
+  │ buildSite      inheritance, visibility, order, tabs    core/src/site/build-site.ts
+  ▼
+Site               the pages and navigation of one build
+  │ generateSite   draw, check references, add files       cli/src/output/generate.ts
+  ▼
+output files       written by build, served by dev
 ```
+
+**Start with `packages/core/src/model.ts`.** It describes every type that passes between these steps, and follows one page through them. A test runs that example.
+
+- **A page's contents are a tree of blocks.** A block is either a component, with options and children, or a piece of Markdown. All page formats become the same tree.
+- **The tree ends at Markdown,** which stays source text. Nothing needs its structure before it is drawn, and `markdown-it` parses and draws in one step. Headings and searchable text are found on the way, and are part of `RenderedPage`.
+- **`SourcePage` and `Page` are different things.** A `SourcePage` is a file and only what it says. A `Page` is part of one site, with everything inherited worked out. One project gives several sites, some files have no page in them, and generated pages have no file.
+- **Mistakes go into one list,** which each step receives and adds to. No step stops at the first one.
+
+Three words are easy to mix up. **Visibility** is a page's own setting. **Audience** is who a build is for, `public` or `internal`. A **preview** is what `dev` shows the author: the public site, with every page in it. `buildSite` is the only place that brings them together. None of them is about a page's subject.
+
+## Packages
 
 | Package | Contents |
 |---|---|
 | `plugin` | The public contract, published as `docweave/plugin` |
-| `core` | Route planning, settings, content, block registry, navigation, manifest |
-| `renderer` | Built-in blocks, regions, page layout, theme |
+| `core` | The document model, and everything that makes a site from sources |
+| `renderer` | Drawing a site: built-in blocks, regions, page layout, theme |
 | `browser` | Search, tabs, copy buttons, table of contents, starting interactive blocks |
 | `cli` | The commands, loading plugins, running hooks, reading and writing files |
 
@@ -36,20 +56,22 @@ A folder is one responsibility, and its lower neighbours don't know about it. Th
 
 | Package | Order |
 |---|---|
-| `core` | `config`, `content`, `site` |
-| `renderer` | `drawing`, `content`, `document` |
+| `core` | `model.ts`, `routes`, `config`, `content`, `site` |
+| `renderer` | `theme`, `drawing`, `content`, `document` |
 | `cli` | `plugins`, `project.ts`, `output`, `commands` |
 
 | Folder | Holds |
 |---|---|
+| `core/src/routes` | Which files are pages, their addresses, and what links point to |
 | `core/src/config` | Reading and checking what authors set: `docweave.yaml`, `layout.yaml`, the theme, and options of blocks and plugins |
-| `core/src/content` | Turning a page file into blocks, from any format |
-| `core/src/site` | Routes, links, navigation and the manifest |
-| `renderer/src/drawing` | What all drawing uses: the environment, output addresses, icons, escaping |
+| `core/src/content` | Turning a page file into blocks, from any format, and checking them |
+| `core/src/site` | Pages, navigation, what plugins see of them, and the manifest |
+| `renderer/src/theme` | The stylesheet |
+| `renderer/src/drawing` | What all drawing uses: its context, links, icons, regions, safe HTML |
 | `renderer/src/content` | The content of a page |
 | `renderer/src/document` | The complete HTML file around it |
 | `cli/src/plugins` | Loading plugins, checking what they add and running their hooks |
-| `cli/src/output` | Making every file of a site, including the browser code of plugins |
+| `cli/src/output` | Making every file of a site, including the browser code of plugins, and writing them |
 | `cli/src/commands` | One file for each command, and how mistakes are printed |
 
 `plugin` and `browser` have no folders. Each of their files is already one part of the contract, or one feature of a page.
@@ -77,7 +99,7 @@ A new file goes in the folder of its subject. A new folder needs at least two fi
 6. **Check** every link, heading, image and icon used while rendering.
 7. **Write,** only if there were no mistakes. Otherwise the last build stays.
 
-`check` stops before step 7. `dev` runs steps 1 to 6 with the same code and serves the result from memory. It shows mistakes on the page and includes internal and private pages.
+`loadProject` does steps 1 to 3, `buildSite` step 4, `generateSite` steps 5 and 6, and `writeSite` step 7. `check` stops before step 7. `dev` runs steps 1 to 6 with the same code and serves the result from memory. It shows mistakes on the page and includes internal and private pages.
 
 The output folder is emptied first, but only if Docweave made it.
 
@@ -127,6 +149,20 @@ The [command line page](../reference/cli.md#what-build-writes) lists the files. 
 - **`manifest.json` is public and stable.** Search uses it if the full index can't be loaded. Everything else works without it. Its `version` changes with its format.
 - **`llms.txt` comes from the manifest,** so it can't mention an excluded page. It follows version 2.1 of [the proposal](https://llmstxt.org). There is no `llms-full.txt`: it isn't in the proposal, and a large site would be too big for the tools it is meant for.
 - **`.nojekyll` is the only file for one host.** GitHub Pages needs it to serve `_docweave`.
+
+## Search
+
+- **The build writes sections, and the browser groups them.** `search.json` has an entry for each heading, so a match can lead to its place. A result is a page, so the reader sees each page once.
+- **Every paragraph is a line of the entry's text.** An excerpt stays inside one, and never runs from a sentence into the code below it.
+- **Similar words are a second attempt.** Mixed with exact matches, they make it unclear why a page was found.
+- **It is all in `browser/src/search.ts`.** Finding, grouping and excerpts don't touch the page, so tests run them directly.
+
+## Safe HTML
+
+- **All HTML is written with `html`,** the same function plugins use. It escapes every value for text and quoted attributes.
+- **Escaping doesn't make a link safe.** `javascript:` links are refused when settings and options are read, and by `markdown-it`.
+- **CSS and scripts are never built with it.** Theme values must match strict patterns, because they go into the stylesheet as they are.
+- **`raw` skips escaping,** so a test lists the files that may use it.
 
 ## Appearance
 

@@ -1,92 +1,96 @@
-import type { Problem } from "../problem.js";
-import { SettingsReader, type SiteLink, defined } from "./settings-reader.js";
+import type { PluginSetting, Problem, SiteConfig, SiteLink } from "../model.js";
+import { Settings } from "./settings.js";
 import { readTheme } from "./theme.js";
 import { cleanSource, isRecord, parseYaml } from "./yaml.js";
 
-export type { SiteLink };
+const FILE = "docweave.yaml";
 
-/** A plugin to load: a file that starts with `./`, or a package. */
-export interface PluginSetting {
-  use: string;
-  options: Record<string, unknown>;
-  line: number;
-}
+const KEYS = [
+  "name",
+  "description",
+  "url",
+  "repository",
+  "logo",
+  "favicon",
+  "stylesheet",
+  "theme",
+  "plugins",
+  "animations",
+  "action",
+  "links",
+  "social",
+  "docs",
+  "out",
+];
 
-/** What the site is. Paths and links are relative to the docs folder. */
-export interface SiteConfig {
-  name?: string;
-  description?: string;
-  /** The public address, used for the sitemap and link previews. */
-  url?: string;
-  repository?: string;
-  logo?: string;
-  favicon?: string;
-  stylesheet?: string;
-  /** CSS properties from the `theme` settings. */
-  theme: Record<string, string>;
-  plugins: PluginSetting[];
-  /** The highlighted link at the end of the header. */
-  action?: SiteLink;
-  /** A group, so that settings for single kinds of animation can join `enabled` later. */
-  animations: { enabled: boolean };
-  links: SiteLink[];
-  social: (SiteLink & { icon: string })[];
-  docs: string;
-  out: string;
-}
-
-const KEYS = "name description url repository logo favicon stylesheet theme plugins animations action links social docs out".split(" ");
 const HINTS = {
   accent: '"accent" is now under "theme", in "colors"',
   nav: '"nav" is gone. Pages are found automatically; set their order in layout.yaml',
   hero: '"hero" now goes under "defaults" in docs/layout.yaml',
 };
 
-/** Parses `docweave.yaml`. It can describe the site, but never its pages. */
-export function parseConfig(source: string): { config: SiteConfig; problems: Problem[] } {
-  const file = "docweave.yaml";
-  const problems: Problem[] = [];
-  const yaml = parseYaml(cleanSource(source), file, problems);
-  const read = new SettingsReader(yaml, file, problems);
-  const data = read.group(yaml.data, [], KEYS, HINTS) ?? {};
+/** Parses `docweave.yaml`. Every setting is optional, and so is the file: its source can be empty. */
+export function parseConfig(source: string, defaultName: string, problems: Problem[]): SiteConfig {
+  const yaml = parseYaml(cleanSource(source), FILE, problems);
+  const settings = Settings.open(yaml, FILE, KEYS, HINTS, problems);
+  const url = readSiteUrl(settings);
+  const animations = settings.group("animations", ["enabled"]);
 
-  let url = read.url(data, "url");
-  if (url !== undefined && !/^https?:\/\/[^/]/.test(url)) url = read.report(["url"], '"url" must start with https://');
-
-  const animations = read.group(data.animations, ["animations"], ["enabled"]) ?? {};
-
-  const config: SiteConfig = {
-    ...defined<Omit<SiteConfig, "theme" | "plugins" | "animations" | "links" | "social" | "docs" | "out">>({
-      name: read.text(data, "name"),
-      description: read.text(data, "description"),
-      url,
-      repository: read.url(data, "repository"),
-      logo: read.url(data, "logo"),
-      favicon: read.url(data, "favicon"),
-      stylesheet: read.url(data, "stylesheet"),
-      action: read.link(data.action, ["action"]),
+  return {
+    name: settings.text("name") ?? defaultName,
+    description: settings.text("description"),
+    url,
+    repository: settings.url("repository"),
+    logo: settings.url("logo"),
+    favicon: settings.url("favicon"),
+    stylesheet: settings.url("stylesheet"),
+    action: settings.link("action"),
+    theme: readTheme(settings.value("theme"), (path, message) => {
+      problems.push({ file: FILE, line: yaml.lineOf(["theme", ...path]), message });
     }),
-    theme: readTheme(data.theme, (path, message) => read.report(["theme", ...path], message)),
-    plugins: read.list(data, "plugins", (item, path) => {
-      const entry = typeof item === "string" ? { use: item } : isRecord(item) ? read.group(item, path, ["use", "options"]) : undefined;
-      if (!entry || typeof entry.use !== "string") return read.report(path, "A plugin is a file or package name, or has a `use`");
-      const options = read.group(entry.options, [...path, "options"], Object.keys(isRecord(entry.options) ? entry.options : {}));
-      return { use: entry.use, options: options ?? {}, line: read.lineOf(path) };
-    }),
-    animations: { enabled: read.flag(animations, "enabled", ["animations"]) ?? true },
-    links: read.list(data, "links", (item, path) => read.link(item, path)),
-    social: read.list(data, "social", (item, path) => {
-      if (!isRecord(item) || typeof item.icon !== "string" || item.href === undefined) {
-        return read.report(path, "A social link needs an `icon` and an `href`");
-      }
-      read.group(item, path, ["icon", "href", "label"]);
-      const icon = read.icon(item, path);
-      const name = item.icon.replace(/^brand:/, "");
-      const link = read.link({ href: item.href, label: item.label ?? name.charAt(0).toUpperCase() + name.slice(1) }, path);
-      return icon === undefined || !link ? undefined : { ...link, icon };
-    }),
-    docs: read.text(data, "docs") ?? "docs",
-    out: read.text(data, "out") ?? "dist",
+    plugins: settings.list("plugins", readPlugin),
+    animations: { enabled: animations?.flag("enabled") ?? true },
+    links: settings.list("links", (items, index) => items.link(index)),
+    social: settings.list("social", readSocialLink),
+    docs: settings.text("docs") ?? "docs",
+    out: settings.text("out") ?? "dist",
   };
-  return { config, problems };
+}
+
+function readSiteUrl(settings: Settings): string | undefined {
+  const url = settings.url("url");
+  if (url === undefined || /^https?:\/\/[^/]/.test(url)) return url;
+  return settings.report("url", '"url" must start with https://');
+}
+
+function readPlugin(items: Settings, index: number): PluginSetting | undefined {
+  const line = items.lineOf(index);
+  const item = items.value(index);
+  if (typeof item === "string") return { use: item, options: {}, line };
+
+  const plugin = isRecord(item) ? items.group(index, ["use", "options"]) : undefined;
+  const use = plugin?.value("use");
+  if (!plugin || typeof use !== "string") {
+    return items.report(index, "A plugin is a file or package name, or has a `use`");
+  }
+  // The plugin itself says which options it has.
+  const options = plugin.group("options") ? (plugin.value("options") as Record<string, unknown>) : {};
+  return { use, options, line };
+}
+
+function readSocialLink(items: Settings, index: number): (SiteLink & { icon: string }) | undefined {
+  const item = items.value(index);
+  if (!isRecord(item) || typeof item.icon !== "string" || item.href === undefined) {
+    return items.report(index, "A social link needs an `icon` and an `href`");
+  }
+
+  const settings = items.group(index, ["icon", "href", "label"])!;
+  const icon = settings.icon("icon");
+  const label = item.label == null ? capitalize(item.icon.replace(/^brand:/, "")) : settings.text("label");
+  const href = settings.url("href");
+  return icon === undefined || label === undefined || href === undefined ? undefined : { label, href, icon };
+}
+
+function capitalize(name: string): string {
+  return name.charAt(0).toUpperCase() + name.slice(1);
 }

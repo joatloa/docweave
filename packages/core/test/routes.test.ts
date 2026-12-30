@@ -1,8 +1,12 @@
 import { expect, test } from "vitest";
-import { fileToRoute, planRoutes, resolveLink } from "@docweave/core";
+import { type Problem, fileToRoute, planRoutes, resolveLink } from "@docweave/core";
 
-const routes = (...paths: string[]) => planRoutes(paths).pages.map(({ route }) => route);
-const messages = (...paths: string[]) => planRoutes(paths).problems.map(({ file, message }) => `${file}: ${message}`);
+const routes = (...paths: string[]) => planRoutes(paths, []).pages.map(({ route }) => route);
+function messages(...paths: string[]): string[] {
+  const problems: Problem[] = [];
+  planRoutes(paths, problems);
+  return problems.map(({ file, message }) => `${file}: ${message}`);
+}
 
 test.each([
   ["index.md", "/"],
@@ -25,7 +29,7 @@ test.each([
 });
 
 test("folders are found from the pages inside them", () => {
-  const { folders, layouts } = planRoutes(["(learn)/a/b/c.md", "empty/_image.png", "empty/layout.yaml"]);
+  const { folders, layouts } = planRoutes(["(learn)/a/b/c.md", "empty/_image.png", "empty/layout.yaml"], []);
   expect(folders).toEqual([
     { path: "", route: "/", isGroup: false },
     { path: "(learn)", route: "/", isGroup: true },

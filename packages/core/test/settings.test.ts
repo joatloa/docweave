@@ -1,18 +1,30 @@
 import { expect, test } from "vitest";
-import { createBlockRegistry, parseConfig, parseLayout, parsePage as parse } from "@docweave/core";
+import { type Problem, type SiteConfig, createBlockRegistry, parseConfig as config } from "@docweave/core";
 import { builtInBlocks } from "@docweave/renderer";
+import { parseLayout as layout } from "../src/config/layout.js";
+import { parsePage as page } from "../src/content/page.js";
 
-const { blocks } = createBlockRegistry(builtInBlocks, []);
-const parsePage = (file: string, source: string) => parse(file, source, blocks);
+const registry = createBlockRegistry(builtInBlocks, [], []);
+
+/** Collects the problems beside the result. */
+function collect<T extends object>(parse: (problems: Problem[]) => T): T & { problems: Problem[] } {
+  const problems: Problem[] = [];
+  return { ...parse(problems), problems };
+}
+const parsePage = (file: string, source: string) =>
+  collect((problems) => page({ file, route: "/a" }, source, registry, problems));
+const parseLayout = (file: string, source: string) => collect((problems) => layout(file, source, problems));
+const parseConfig = (source: string): { config: SiteConfig; problems: Problem[] } =>
+  collect((problems) => ({ config: config(source, "folder", problems) }));
 
 test("YAML, JSON and Markdown produce the same components", () => {
   const contents = (file: string, source: string) =>
     JSON.parse(JSON.stringify(parsePage(file, source).contents, (key, value) => (key === "line" ? undefined : value)));
   const expected = contents("a.md", '<Callout type="info">Hi</Callout>');
-  expect(contents("a.yaml", "contents:\n  - { type: callout, text: Hi }")).toEqual([{ ...expected[0], props: {} }]);
+  expect(contents("a.yaml", "contents:\n  - { type: callout, text: Hi }")).toEqual([{ ...expected[0], options: {} }]);
   expect(
     contents("a.json", '{\n\t"contents": [\n\t\t{ "type": "callout", "contents": [{ "type": "markdown", "text": "Hi" }] }\n\t]\n}'),
-  ).toEqual([{ ...expected[0], props: {} }]);
+  ).toEqual([{ ...expected[0], options: {} }]);
 });
 
 test.each([
@@ -61,7 +73,7 @@ test.each([
 });
 
 test("every site setting is optional", () => {
-  expect(parseConfig("")).toEqual({ config: { theme: {}, plugins: [], animations: { enabled: true }, links: [], social: [], docs: "docs", out: "dist" }, problems: [] });
+  expect(parseConfig("")).toEqual({ config: { name: "folder", theme: {}, plugins: [], animations: { enabled: true }, links: [], social: [], docs: "docs", out: "dist" }, problems: [] });
   expect(parseConfig("social: [{ icon: discord, href: https://d.example }]").config.social).toEqual([
     { icon: "discord", href: "https://d.example", label: "Discord" },
   ]);

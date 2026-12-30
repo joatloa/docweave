@@ -11,13 +11,18 @@ const script = document.currentScript as HTMLScriptElement;
 /** The site's root address. This script is always at `_docweave/docweave.js` inside it. */
 const siteRoot = new URL("../", script.src);
 
+// ----- The page as a whole
 if (navigator.platform.startsWith("Mac")) {
   for (const hint of document.querySelectorAll(".dw-search-open kbd")) hint.textContent = "⌘ K";
 }
 keepSidebarPosition();
 enableColorScheme(document.body);
+
+// ----- Parts of it
 enableTabs(document.body);
 enableCopy(document.body);
 enableSearch(document.body, siteRoot);
 trackHeadings(document.body);
+
+// ----- Blocks from plugins
 startClients(document.body);

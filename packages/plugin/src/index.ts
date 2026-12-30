@@ -2,9 +2,15 @@
  * The public plugin contract, imported as `docweave/plugin`. Everything
  * exported here is public. Everything else in Docweave is internal.
  */
-export type { BlockContext, BlockDefinition, ChildBlock, PageHelpers } from "./blocks.js";
-export { defineBlock } from "./blocks.js";
-export type { FileUrl } from "./file-url.js";
+
+// ----- A plugin
+export { type Contributions, type Plugin, PLUGIN_API, definePlugin } from "./plugin.js";
+export type { OptionSchema, OptionSchemas, OptionValues } from "./options.js";
+
+// ----- What it can add
+export { type BlockContext, type BlockDefinition, type ChildBlock, defineBlock } from "./blocks.js";
+export type { RegionContext, RegionName, Regions } from "./regions.js";
+export type { ThemeColor, ThemeDefinition, ThemeSettings } from "./theme.js";
 export type {
   BuildResult,
   FinishedPage,
@@ -14,8 +20,7 @@ export type {
   PageProblem,
   SearchEntry,
 } from "./hooks.js";
+
+// ----- What it works with
+export type { Example, FileUrl, NavigationItem, PageHelpers, PageView, SiteView } from "./context.js";
 export { type Html, type HtmlValue, html, isHtml, raw } from "./html.js";
-export type { OptionSchema, OptionSchemas, OptionValues } from "./options.js";
-export { type Contributions, type Plugin, PLUGIN_API, definePlugin } from "./plugin.js";
-export type { Example, NavigationItem, PageView, RegionContext, RegionName, Regions, SiteView } from "./regions.js";
-export type { ThemeColor, ThemeDefinition, ThemeSettings } from "./theme.js";

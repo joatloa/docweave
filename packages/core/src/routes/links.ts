@@ -15,9 +15,10 @@ export function resolveLink(href: string, fromFile: string): LinkTarget {
 
   const [beforeAnchor = "", anchor] = href.split("#", 2);
   const [path = ""] = beforeAnchor.split("?", 1);
-  const page = (route: string): LinkTarget => (anchor ? { kind: "page", route, anchor: decode(anchor) } : { kind: "page", route });
+  const page = (route: string): LinkTarget => ({ kind: "page", route, anchor: anchor ? decode(anchor) : undefined });
   if (path === "") return page(fileToRoute(fromFile) ?? "/");
 
+  // ----- Follow the path from the folder of the file
   const segments = path.startsWith("/") ? [] : fromFile.split("/").slice(0, -1);
   const steps = decode(path).split("/");
   for (const [index, segment] of steps.entries()) {
@@ -29,6 +30,7 @@ export function resolveLink(href: string, fromFile: string): LinkTarget {
     }
   }
 
+  // ----- Decide what is there
   const target = segments.join("/");
   const route = fileToRoute(target);
   if (route !== undefined) return page(route);

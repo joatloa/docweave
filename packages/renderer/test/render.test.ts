@@ -1,31 +1,31 @@
 import { expect, test } from "vitest";
-import { type SitePage, createBlockRegistry, parsePage as parse } from "@docweave/core";
-import { type Output, builtInBlocks, renderPage as renderWith } from "@docweave/renderer";
+import { type Page, type RenderedPage, createBlockRegistry, parseConfig, parseDocs, viewSite } from "@docweave/core";
+import { References, builtInBlocks, renderPage } from "@docweave/renderer";
 
-const { blocks } = createBlockRegistry(builtInBlocks, []);
-const parsePage = (file: string, source: string) => parse(file, source, blocks);
-const renderPage = (page: SitePage, output: Output) =>
-  renderWith(page, { output, blocks, regions: [], site: { name: "Site", pages: [], navigation: [] } });
+const registry = createBlockRegistry(builtInBlocks, [], []);
+const references = new References();
 
-const missing: string[] = [];
-const output: Output = {
-  page: (route, anchor) => `P${route}${anchor === undefined ? "" : `#${anchor}`}`,
-  asset: (path) => `A/${path}`,
-  markdown: (route) => `M${route}`,
-  generated: (name) => `G/${name}`,
-  root: "",
-  pluginFile: () => "",
-  pluginClient: () => "",
-  failure: (message) => {
-    throw new Error(message);
-  },
-  highlight: () => undefined,
-  missingIcon: (name) => missing.push(name),
-};
-function render(source: string) {
-  const { settings, contents } = parsePage("guides/a.md", source);
-  const page: SitePage = { file: "guides/a.md", route: "/guides/a", title: "A", label: "A", template: "doc", visibility: "public", isGenerated: false, ...settings, contents } as SitePage;
-  return renderPage(page, output);
+/** Draws one page of an otherwise empty site. */
+async function render(source: string, file = "guides/a.md"): Promise<Omit<RenderedPage, "html"> & { html: string }> {
+  const route = `/${file.replace(/\.\w+$/, "")}`;
+  const docs = parseDocs({ pages: [{ file, route }], folders: [], layouts: [] }, new Map([[file, source]]), registry, []);
+  const { settings, contents } = docs.pages[0]!;
+  const page: Page = { file, route, title: "A", label: "A", template: "doc", visibility: "public", isGenerated: false, contents };
+  if (settings.title !== undefined) page.title = settings.title;
+
+  const site = { config: parseConfig("name: Site", "folder", []), audience: "public" as const, pages: [page], tabs: [], tabOf: new Map() };
+  const rendered = await renderPage({
+    site,
+    siteView: viewSite(site),
+    blocks: registry,
+    plugins: [],
+    references,
+    highlight: () => undefined,
+    publishPluginFile: () => "",
+    page,
+    root: "../../",
+  });
+  return { ...rendered, html: rendered.html.toString() };
 }
 
 test("uses the title as the heading unless the page has one", async () => {
@@ -34,8 +34,8 @@ test("uses the title as the heading unless the page has one", async () => {
 });
 
 test("collects headings with unique IDs, across components", async () => {
-  const { toc } = await render('## Set up\n\n<Callout>\n\n## Set up\n\n</Callout>\n\n### `run()` it\n\n#### Deep\n\n<Steps><Step title="Go">x</Step></Steps>');
-  expect(toc).toEqual([
+  const { headings } = await render('## Set up\n\n<Callout>\n\n## Set up\n\n</Callout>\n\n### `run()` it\n\n#### Deep\n\n<Steps><Step title="Go">x</Step></Steps>');
+  expect(headings).toEqual([
     { id: "set-up", level: 2, text: "Set up" },
     { id: "set-up-2", level: 2, text: "Set up" },
     { id: "run-it", level: 3, text: "run() it" },
@@ -47,15 +47,20 @@ test("splits searchable text at headings", async () => {
   const { sections } = await render('Intro **bold**\n\n## One\n\n- item `code`\n\n```js\nrun();\n```\n\n<Cards><Card title="Card">Body</Card></Cards>');
   expect(sections).toEqual([
     { heading: "", text: "Intro bold" },
-    { id: "one", heading: "One", text: "item code run(); Card Body" },
+    { id: "one", heading: "One", text: "item code\nrun();\nCard\nBody" },
   ]);
+});
+
+test("a table row is one line of searchable text", async () => {
+  const { sections } = await render("| Name | Use |\n|---|---|\n| `logo` | An image |\n\nAfter\nit");
+  expect(sections[0]!.text).toBe("Name Use\nlogo An image\nAfter it");
 });
 
 test("resolves links and images", async () => {
   const { html } = await render('[b](./b.md#x) ![i](./_images/i.png)\n\n<Cards><Card title="c" href="../c.md" /></Cards>');
-  expect(html).toContain('href="P/guides/b#x"');
-  expect(html).toContain('src="A/guides/_images/i.png"');
-  expect(html).toContain('href="P/c"');
+  expect(html).toContain('href="../../guides/b/#x"');
+  expect(html).toContain('src="../../guides/_images/i.png"');
+  expect(html).toContain('href="../../c/"');
 });
 
 test("never emits author HTML or script links", async () => {
@@ -70,7 +75,9 @@ test("every built-in component renders, and unknown icons are reported", async (
   expect(html.match(/role="tabpanel"/g)).toHaveLength(2);
   expect(html).toContain("<figcaption>a&lt;b</figcaption>");
   expect(html).toContain("x &lt; y");
-  expect(missing).toEqual(["nope"]);
+  expect([...references.missingIcons.values()]).toEqual([
+    { file: "guides/a.md", message: 'There is no icon called "nope"' },
+  ]);
 });
 
 test("only table cells with long text ask for room", async () => {
@@ -83,9 +90,8 @@ test("tables are the same in Markdown, components and YAML", async () => {
   const wrapped = /<div class="dw-table"[^>]*><table>[\s\S]*<\/table><\/div>/;
   expect((await render(table)).html).toMatch(wrapped);
   expect((await render(`<Callout>\n\n${table}\n\n</Callout>`)).html).toMatch(wrapped);
-  const { contents } = parsePage("a.yaml", JSON.stringify({ contents: [{ type: "markdown", text: table }] }));
-  const page: SitePage = { file: "a.yaml", route: "/a", title: "A", label: "A", template: "doc", visibility: "public", isGenerated: false, contents };
-  expect((await renderPage(page, output)).html).toMatch(wrapped);
+  const yaml = JSON.stringify({ contents: [{ type: "markdown", text: table }] });
+  expect((await render(yaml, "a.yaml")).html).toMatch(wrapped);
 });
 
 test("an example is documentation first, in Markdown and YAML", async () => {
@@ -95,9 +101,8 @@ test("an example is documentation first, in Markdown and YAML", async () => {
   expect(html).toMatch(/<p>Output<\/p>[\s\S]*hello/);
   expect(html).toContain("<code>Bye</code>");
   expect(html).toContain('<a href="https://x.example">Open playground');
-  expect(sections[0]!.text).toBe("Greet hi Bye Say hello. hi(); hello");
-  const { contents } = parsePage("a.yaml", JSON.stringify({ contents: [{ type: "example", title: "Greet", symbols: ["hi", "Bye"], playground: "https://x.example", text: body }] }));
-  const page: SitePage = { file: "a.yaml", route: "/a", title: "A", label: "A", template: "doc", visibility: "public", isGenerated: false, contents };
-  expect((await renderPage(page, output)).html).toContain(html.slice(html.indexOf("<section"), html.indexOf("</section>")));
+  expect(sections[0]!.text).toBe("Greet hi Bye\nSay hello.\nhi();\nhello");
+  const block = { type: "example", title: "Greet", symbols: ["hi", "Bye"], playground: "https://x.example", text: body };
+  expect((await render(JSON.stringify({ contents: [block] }), "a.yaml")).html).toContain(html.slice(html.indexOf("<section"), html.indexOf("</section>")));
   expect((await render("<Example>\n\n```\nx\n```\n\n</Example>")).html).not.toContain("<header>");
 });

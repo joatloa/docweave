@@ -1,12 +1,23 @@
-export { type Block, type BlockRegistry, MARKDOWN, type RegisteredBlock, createBlockRegistry } from "./content/blocks.js";
-export { type PluginSetting, type SiteConfig, type SiteLink, parseConfig } from "./config/site-config.js";
-export { parseExample, parseFenceInfo } from "./content/example.js";
-export { type FolderSettings, type Hero, type Template, type Visibility, parseLayout } from "./config/layout.js";
-export { type LinkTarget, resolveLink } from "./site/links.js";
+// ----- The data
+export type * from "./model.js";
+
+// ----- Files and addresses
+export { encodePath, htmlFile, markdownFile, pageUrl, rootFrom } from "./routes/addresses.js";
+export { type LinkTarget, resolveLink } from "./routes/links.js";
+export { type RoutePlan, fileToRoute, layoutFileOf, planRoutes } from "./routes/routes.js";
+
+// ----- Settings
 export { readOptions } from "./config/options.js";
-export { type Manifest, type ManifestItem, createManifest } from "./site/manifest.js";
-export { type ParsedPage, type PageSettings, parsePage } from "./content/page.js";
-export { type FolderRoute, type PageRoute, type RoutePlan, fileToRoute, planRoutes } from "./site/routes.js";
-export { type NavFolder, type NavItem, type NavTab, type Site, type SitePage, buildSite, pagesIn } from "./site/build-site.js";
-export { THEME_PROPERTIES, readTheme } from "./config/theme.js";
-export type { Problem } from "./problem.js";
+export { parseConfig } from "./config/site-config.js";
+export { readTheme } from "./config/theme.js";
+
+// ----- Contents
+export { type BlockRegistry, type RegisteredBlock, createBlockRegistry } from "./content/block-registry.js";
+export { parseDocs } from "./content/parse-docs.js";
+
+// ----- The site
+export { type SiteOptions, buildSite } from "./site/build-site.js";
+export { NOT_FOUND_ROUTE, notFoundPage } from "./site/generated-pages.js";
+export { type Manifest, createManifest } from "./site/manifest.js";
+export { pagesIn } from "./site/navigation.js";
+export { omitUndefined, viewPage, viewSettings, viewSite } from "./site/plugin-views.js";

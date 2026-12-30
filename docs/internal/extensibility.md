@@ -31,7 +31,8 @@ What can never be replaced is what makes a site trustworthy: one owner per addre
 - **Plugins are always listed.** Finding them in `node_modules` would let any dependency change a site.
 - **`setup` returns what a plugin adds,** before any content is read. That is its declaration, and `docweave plugins` prints it. A second one in `package.json` could disagree with it.
 - **Where one answer can win, two are an error.** Where answers combine, the author's order decides.
-- **Each kind of contribution is one entry** in `cli/src/plugins/contribution-points.ts`: how to check it and how to describe it.
+- **Checking and describing what a plugin adds** is in one file, `cli/src/plugins/contributions.ts`.
+- **What plugins see is a separate view,** made in `core/src/site/plugin-views.ts`, so the document model can change without breaking them. A missing value is absent there, never `undefined`.
 - **Built-in blocks use the same definitions as plugins,** which proves the contract is enough.
 - **There is no hook around drawing.** Blocks and regions cover it, while a general one would expose internal data and order. A new hook needs a plugin that can't be written without it.
 - **Inputs are copies, and excluded pages are never among them.** A page added by a plugin takes on its folder's visibility. This prevents accidents, not attacks: a plugin is code on the author's computer.

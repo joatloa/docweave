@@ -31,16 +31,15 @@ export async function run(args: string[]): Promise<number> {
     });
     const [command, root = ".", ...extra] = positionals;
     if (extra.length > 0) throw new Error(`Unexpected argument: ${extra[0]}`);
+
     if (values.help || command === "help") {
       console.log(USAGE);
       return 0;
     }
+
     switch (command) {
-      case "dev": {
-        const port = Number(values.port ?? 4000);
-        if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error(`Not a port number: ${values.port}`);
-        return await dev(root, port);
-      }
+      case "dev":
+        return await dev(root, readPort(values.port));
       case "build":
         return await build(root, values);
       case "check":
@@ -54,4 +53,10 @@ export async function run(args: string[]): Promise<number> {
     console.error(error instanceof Error ? error.message : error);
     return 1;
   }
+}
+
+function readPort(text = "4000"): number {
+  const port = Number(text);
+  if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error(`Not a port number: ${text}`);
+  return port;
 }

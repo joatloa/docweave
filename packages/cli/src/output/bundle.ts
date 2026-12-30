@@ -7,6 +7,7 @@ export interface Bundle {
   messages: string[];
 }
 
+/** The last result, because most changes in `dev` are to pages. */
 let last: { key: string; sources: Map<string, number>; bundle: Bundle } | undefined;
 
 /**
@@ -19,6 +20,7 @@ export async function bundleClients(entries: ReadonlyMap<string, string>): Promi
   const key = JSON.stringify([...entries]);
   if (last?.key === key && (await isUnchanged(last.sources))) return last.bundle;
 
+  // ----- Bundle
   // Loaded here because most sites have no plugin with browser code.
   const { rolldown } = await import("rolldown");
   const files = new Map<string, string | Uint8Array>();
@@ -42,11 +44,13 @@ export async function bundleClients(entries: ReadonlyMap<string, string>): Promi
     });
     await build.close();
 
+    // ----- Read the result
     const chunks = output.filter((file): file is OutputChunk => file.type === "chunk");
     const names = new Set(chunks.map(({ fileName }) => fileName));
     for (const file of output) files.set(file.fileName, file.type === "chunk" ? file.code : file.source);
     for (const { imports, dynamicImports, moduleIds, fileName } of chunks) {
-      moduleIds.filter((id) => !id.includes("node_modules") && !id.startsWith("\0")).forEach((id) => sources.add(id));
+      // Files of the author, without packages and what the bundler adds itself.
+      for (const id of moduleIds) if (!id.includes("node_modules") && !id.startsWith("\0")) sources.add(id);
       for (const name of [...imports, ...dynamicImports]) {
         if (names.has(name) || /^https?:/.test(name)) continue;
         messages.push(`${fileName} imports "${name}", which isn't installed or can't run in a browser`);
@@ -60,6 +64,8 @@ export async function bundleClients(entries: ReadonlyMap<string, string>): Promi
   if (messages.length === 0) last = { key, bundle, sources: await modificationTimes(sources) };
   return bundle;
 }
+
+// ----- Noticing changes
 
 async function modificationTimes(files: Iterable<string>): Promise<Map<string, number>> {
   return new Map(await Promise.all([...files].map(async (file) => [file, await modified(file)] as const)));

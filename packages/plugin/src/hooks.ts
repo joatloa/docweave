@@ -1,4 +1,4 @@
-import type { SiteView } from "./regions.js";
+import type { SiteView } from "./context.js";
 
 /** A page or `layout.yaml` made by a plugin. It is treated exactly like a file in the docs folder. */
 export interface NewPage {
@@ -32,6 +32,7 @@ export interface SearchEntry {
   /** The heading's ID. Missing for text above the first heading. */
   id?: string;
   heading: string;
+  /** Every paragraph, table row or piece of code is a line. An excerpt in the results is part of one line. */
   text: string;
 }
 

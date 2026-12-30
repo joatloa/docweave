@@ -1,5 +1,3 @@
-import type { SiteConfig } from "@docweave/core";
-
 /** Two sets of threads crossing over and under. Used as the landing page's artwork. */
 const weave = `url("data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" fill="none" stroke="#000"><path d="${[0, 32]
@@ -13,34 +11,13 @@ const weave = `url("data:image/svg+xml,${encodeURIComponent(
     .join("")}"/></svg>`,
 )}")`;
 
-/** Stops all motion, including in an author's own CSS. */
-const NO_MOTION = `*, *::before, *::after, *::backdrop, *::details-content { transition: none !important; animation: none !important; }
-::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }`;
-
-/**
- * The default theme, published as one stylesheet. Fonts sit in a folder beside
- * it. The theme is in a cascade layer, so an author's own CSS always wins
- * without needing stronger selectors. `properties` come from theme settings and
- * are outside the layer for the same reason.
- */
-export function renderTheme({ animations }: Pick<SiteConfig, "animations">, properties: Record<string, string> = {}): string {
-  const settings = Object.entries(properties).map(([name, value]) => `  ${name}: ${value};\n`);
-  return `${FONTS}
-@layer docweave, docweave-plugins;
-@layer docweave {
-${STYLES}
-${animations.enabled ? `${MOTION}\n@media (prefers-reduced-motion: reduce) {\n${NO_MOTION}\n}` : NO_MOTION}
-}
-${animations.enabled ? PAGE_CHANGES : ""}
-${settings.length === 0 ? "" : `:root {\n${settings.join("")}}\n`}`;
-}
-
-const FONTS = `
+export const FONTS = `
 @font-face { font-family: "Geist"; src: url(fonts/geist.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: "Geist Mono"; src: url(fonts/geist-mono.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
 `;
 
-const STYLES = `
+/** The look of every site, without motion. Public properties are documented for theme authors. */
+export const STYLES = `
 :root {
   color-scheme: light dark;
   /* Public. Every property here is documented and can be set by themes and authors. */
@@ -267,20 +244,53 @@ main footer { margin-top: 64px; padding-top: 20px; border-top: var(--dw-line); c
 .dw-problems { position: fixed; z-index: 3; right: 16px; bottom: 16px; width: min(520px, calc(100vw - 32px)); max-height: 40vh; overflow-y: auto; padding: 14px 16px; border: 1px solid var(--dw-color-danger); background: var(--dw-color-background); font-size: 14px; }
 .dw-problems ul { margin: 6px 0 0; }
 
-/* Search */
-.dw-search { border-radius: var(--dw-size-corners); width: min(600px, calc(100vw - 32px)); max-height: 70vh; margin: 12vh auto auto; padding: 0; border: var(--dw-line); background: var(--dw-color-background); color: var(--dw-color-text); }
+/* Search. Matches hang under their page on a thread, like the table of contents. */
+.dw-search { border-radius: var(--dw-size-corners); width: min(680px, calc(100vw - 32px)); max-height: 76dvh; margin: 10dvh auto auto; padding: 0; border: var(--dw-line); background: var(--dw-color-background); color: var(--dw-color-text); }
 .dw-search[open] { display: flex; flex-direction: column; }
 .dw-search::backdrop { background: rgb(0 0 0 / .6); }
-.dw-search input { width: 100%; padding: 16px; border: 0; border-bottom: var(--dw-line); outline: 0; background: none; color: inherit; font: 16px/24px var(--dw-font-body); }
-.dw-search-results { overflow-y: auto; }
-.dw-search-results a { display: block; padding: 10px 16px; font-size: 14px; line-height: 20px; text-decoration: none; }
-.dw-search-results a:hover, .dw-search-results a:focus { outline: 0; background: var(--dw-color-raised); }
-.dw-search-results span { display: block; overflow: hidden; color: var(--dw-color-muted); text-overflow: ellipsis; white-space: nowrap; }
-.dw-search-results p { margin: 0; padding: 16px; color: var(--dw-color-muted); font-size: 14px; }
+.dw-search-bar { display: flex; align-items: center; flex: none; padding-right: 16px; border-bottom: var(--dw-line); }
+.dw-search input { flex: 1; min-width: 0; padding: 16px; border: 0; outline: 0; background: none; color: inherit; font: 16px/24px var(--dw-font-body); }
+.dw-search input::-webkit-search-cancel-button { display: none; }
+.dw-search-close { padding: 3px 8px; border: var(--dw-line); background: none; color: var(--dw-color-muted); font: 11px/16px var(--dw-font-code); cursor: pointer; }
+.dw-search-close:hover { color: var(--dw-color-text); }
+.dw-search-status { flex: none; margin: 0; padding: 10px 16px 4px; color: var(--dw-color-muted); font: 12px/20px var(--dw-font-code); }
+.dw-search-status:empty { display: none; }
+.dw-search-status:has(+ .dw-search-results:empty) { padding-bottom: 12px; }
+.dw-search-results { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.dw-search-results ul { list-style: none; margin: 0; padding: 0; }
+.dw-search-results > ul > li { padding: 6px 0 10px; }
+.dw-search-results > ul > li + li { border-top: var(--dw-line); }
+.dw-search-results a { display: block; font-size: 14px; line-height: 21px; text-decoration: none; }
+.dw-search-page { padding: 6px 16px; }
+.dw-search-path { display: block; color: var(--dw-color-muted); font: 12px/18px var(--dw-font-code); }
+.dw-search-results strong { display: block; font-weight: 500; }
+.dw-search-page strong { font-size: 15px; font-weight: 600; }
+.dw-search li ul { margin-left: 16px; box-shadow: inset 1px 0 var(--dw-color-border); }
+.dw-search-match { padding: 6px 16px 6px 14px; }
+.dw-search-match span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; color: var(--dw-color-muted); overflow-wrap: anywhere; }
+.dw-search-more { margin: 4px 0 0 16px; padding: 4px 14px; border: 0; background: none; color: var(--dw-color-muted); font: 12px/20px var(--dw-font-code); cursor: pointer; }
+.dw-search-more:hover { color: var(--dw-color-text); }
+.dw-search-results a:hover, .dw-search-results :focus, .dw-search:has(input:focus) [data-best] { outline: 0; background: var(--dw-color-raised); }
+.dw-search li li a:focus, .dw-search:has(input:focus) li li [data-best] { box-shadow: inset 1px 0 var(--dw-color-accent); }
+.dw-search mark { background: none; color: var(--dw-color-text); font-weight: 500; text-decoration: underline; text-decoration-color: var(--dw-color-accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 
 @media (max-width: 1150px) {
   .dw-doc { grid-template-columns: var(--dw-side) minmax(0, 1fr); }
   .dw-toc { display: none; }
+}
+/* The introduction moves above the content, and is only as tall as what it says. A short window can't hold the tall panel either. */
+@media (max-width: 1024px), (max-height: 520px) {
+  .dw-landing { --dw-side: var(--dw-size-sidebar); grid-template-columns: var(--dw-side) minmax(0, 1fr); }
+  .dw-hero, .dw-landing main { grid-column: 1 / -1; }
+  .dw-hero { position: relative; top: 0; flex-direction: row; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 24px 48px; height: auto; padding: clamp(32px, 5vw, 48px) 32px; border-right: 0; border-bottom: var(--dw-line); }
+  .dw-hero::before { mask-image: ${weave}, radial-gradient(ellipse 45% 110% at 100% 40%, #000, transparent); }
+  .dw-hero-text { flex: 1 1 320px; }
+  .dw-hero h1 { max-width: 24ch; font-size: clamp(27px, 3.4vw, 34px); }
+  .dw-hero-text > p { max-width: 36em; margin-top: 10px; font-size: 15px; }
+  .dw-announcement { margin-bottom: 14px; font-size: 13px; }
+  .dw-actions { margin-top: 20px; }
+  .dw-hero-footer { position: static; flex-wrap: wrap; gap: 4px 16px; margin-left: auto; }
+  .dw-landing main { padding-top: 28px; }
 }
 @media (max-width: 860px) {
   .dw-landing, .dw-doc { display: block; }
@@ -298,66 +308,12 @@ main footer { margin-top: 64px; padding-top: 20px; border-top: var(--dw-line); c
   .dw-menu-tabs { display: flex; flex-wrap: wrap; gap: 4px 20px; padding: 12px 16px; border-bottom: var(--dw-line); }
   .dw-menu-tabs a { color: var(--dw-color-muted); font: 12px/28px var(--dw-font-code); text-transform: uppercase; text-decoration: none; }
   .dw-menu-tabs a[aria-current] { color: var(--dw-color-text); }
-  .dw-hero { position: relative; top: 0; height: auto; min-height: 75vh; padding: 64px 20px 96px; border: 0; border-bottom: var(--dw-line); }
-  .dw-hero-footer { left: 20px; }
-  .dw-doc main, .dw-page main, .dw-landing main { padding: 36px 20px 72px; }
+  .dw-hero { padding-inline: 20px; }
+  .dw-hero::before { opacity: .2; }
+  /* The menu has the same links. */
+  .dw-hero-footer { display: none; }
+  .dw-doc main, .dw-page main { padding: 36px 20px 72px; }
+  .dw-landing main { padding: 24px 20px 72px; }
+  .dw-search { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); margin-top: 8px; }
 }
 `;
-
-/**
- * All motion in one place. Durations and easing come only from these three
- * values, which a theme can change. Only colour, opacity and small movements
- * are animated, except where something opens in place.
- */
-const MOTION = `
-:root {
-  --dw-fast: 120ms;
-  --dw-normal: 200ms;
-  --dw-ease: cubic-bezier(.2, 0, 0, 1);
-  interpolate-size: allow-keywords;
-}
-
-/* Hover, focus and selection */
-a, button, summary, .dw-card {
-  transition: color var(--dw-fast), background-color var(--dw-fast), border-color var(--dw-fast), box-shadow var(--dw-fast), opacity var(--dw-fast), text-decoration-color var(--dw-fast);
-}
-.dw-announcement::after { transition: translate var(--dw-normal) var(--dw-ease); }
-.dw-icon-chevron { transition: rotate var(--dw-normal) var(--dw-ease); }
-
-/* Sections that open in place */
-.dw-nav-section { transition: padding var(--dw-normal) var(--dw-ease); }
-.dw-nav-section::details-content { height: 0; overflow: clip; transition: height var(--dw-normal) var(--dw-ease), content-visibility var(--dw-normal) allow-discrete; }
-.dw-nav-section[open]::details-content { height: auto; }
-
-/* Panels that open on top of the page */
-.dw-search, .dw-search::backdrop { opacity: 0; transition: opacity var(--dw-fast), translate var(--dw-normal) var(--dw-ease), display var(--dw-fast) allow-discrete, overlay var(--dw-fast) allow-discrete; }
-.dw-search { translate: 0 -6px; }
-.dw-search[open], .dw-search[open]::backdrop { opacity: 1; translate: 0; }
-@starting-style {
-  .dw-search[open], .dw-search[open]::backdrop { opacity: 0; }
-  .dw-search[open] { translate: 0 -6px; }
-}
-.dw-menu::details-content { transition: content-visibility var(--dw-fast) allow-discrete; }
-.dw-menu > div { opacity: 0; translate: 0 -6px; transition: opacity var(--dw-fast), translate var(--dw-normal) var(--dw-ease); }
-.dw-menu[open] > div { opacity: 1; translate: 0; }
-
-/* Content */
-.dw-toc-bar.dw-ready { transition: top var(--dw-normal) var(--dw-ease), height var(--dw-normal) var(--dw-ease); }
-.dw-tabs[data-used] > [role=tabpanel] { transition: opacity var(--dw-normal); }
-.dw-copied .dw-icon-check { transition: opacity var(--dw-fast), scale var(--dw-normal) var(--dw-ease); }
-@starting-style {
-  .dw-tabs[data-used] > [role=tabpanel] { opacity: 0; }
-  .dw-copied .dw-icon-check { opacity: 0; scale: .6; }
-}
-::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: var(--dw-normal); animation-timing-function: var(--dw-ease); }
-`;
-
-/** Fades between pages, while the markers of the current page and tab slide to their new place. */
-const PAGE_CHANGES = `
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition { navigation: auto; }
-  .dw-sidebar .dw-nav-list a[aria-current]::before { view-transition-name: dw-current-page; }
-  .dw-site-tabs a[aria-current]::after { view-transition-name: dw-current-tab; }
-}
-`;
-

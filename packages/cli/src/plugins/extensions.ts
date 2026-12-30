@@ -1,92 +1,111 @@
-import { type BlockRegistry, type PluginSetting, type Problem, createBlockRegistry, readOptions, readTheme } from "@docweave/core";
-import { type Contributions, type FileUrl, type Hooks, PLUGIN_API, type Plugin } from "@docweave/plugin";
+import { type BlockRegistry, type Problem, createBlockRegistry, readOptions, readTheme } from "@docweave/core";
+import { type Contributions, PLUGIN_API, type Plugin } from "@docweave/plugin";
 import { builtInBlocks } from "@docweave/renderer";
-import { checkContributions, listContributions } from "./contribution-points.js";
+import { checkContributions } from "./contributions.js";
 import type { LoadedPlugin } from "./load-plugins.js";
-
-type RegionFunctions = NonNullable<Contributions["regions"]>;
 
 /** Everything plugins add, checked and ready to use. */
 export interface Extensions {
-  /** What is loaded, for people to read. */
-  plugins: { name: string; use: string; contributions: Record<string, string[]> }[];
+  /** In the order the author listed them. */
+  plugins: ActivePlugin[];
+  /** The built-in components and those of plugins. */
   blocks: BlockRegistry;
-  regions: { plugin: string; regions: RegionFunctions }[];
-  hooks: { plugin: string; hooks: Hooks }[];
   /** CSS properties, with the author's settings over the theme plugin's. */
   themeProperties: Record<string, string>;
-  themeFiles: { plugin: string; styles?: FileUrl; files: readonly FileUrl[] }[];
 }
 
-export async function registerPlugins(
+/** A plugin that started without mistakes. */
+export interface ActivePlugin {
+  name: string;
+  /** How it is written in `docweave.yaml`. */
+  use: string;
+  line: number;
+  contributions: Contributions;
+}
+
+export async function startPlugins(
   loaded: readonly LoadedPlugin[],
   themeSettings: Record<string, string>,
   problems: Problem[],
 ): Promise<Extensions> {
-  const contributions: { plugin: string; setting: PluginSetting; parts: Contributions }[] = [];
-
-  for (const { setting, plugin } of loaded) {
-    const report = (message: string) => void problems.push({ file: "docweave.yaml", line: setting.line, message });
-    const checked = checkPlugin(plugin, setting.use, report);
-    if (!checked) continue;
-    if (contributions.some((other) => other.plugin === checked.name)) {
-      report(`Two plugins are called "${checked.name}"`);
-      continue;
-    }
-    const options = readOptions(checked.name, checked.options ?? {}, setting.options);
-    options.messages.forEach(report);
-    if (options.messages.length > 0) continue;
-    try {
-      const parts = await checked.setup({ options: options.values });
-      const messages = checkContributions(parts);
-      for (const message of messages) report(`Plugin "${checked.name}": ${message}`);
-      if (messages.length === 0) contributions.push({ plugin: checked.name, setting, parts });
-    } catch (error) {
-      report(`Plugin "${checked.name}" couldn't start: ${error instanceof Error ? error.message : String(error)}`);
-    }
+  const plugins: ActivePlugin[] = [];
+  for (const item of loaded) {
+    const plugin = await startPlugin(item, plugins, problems);
+    if (plugin) plugins.push(plugin);
   }
 
-  const { blocks, messages } = createBlockRegistry(
-    builtInBlocks,
-    contributions.map(({ plugin, parts }) => ({ plugin, blocks: parts.blocks ?? [] })),
-  );
-  problems.push(...messages.map((message) => ({ file: "docweave.yaml", message })));
-
-  const themes = contributions.filter(({ parts }) => parts.theme);
-  const [theme, secondTheme] = themes;
-  if (theme && secondTheme) {
-    problems.push({ file: "docweave.yaml", message: `Plugins "${theme.plugin}" and "${secondTheme.plugin}" are both themes. Use one` });
-  }
-  const themeProperties = theme
-    ? readTheme(theme.parts.theme!.settings, (path, message) =>
-        problems.push({ file: "docweave.yaml", line: theme.setting.line, message: `Plugin "${theme.plugin}", ${["theme", ...path].join(".")}: ${message}` }),
-      )
-    : {};
-
+  const added = plugins.map(({ name, contributions }) => ({ plugin: name, blocks: contributions.blocks ?? [] }));
   return {
-    plugins: contributions.map(({ plugin, setting, parts }) => ({ name: plugin, use: setting.use, contributions: listContributions(parts) })),
-    blocks,
-    regions: contributions.flatMap(({ plugin, parts }) => (parts.regions ? { plugin, regions: parts.regions } : [])),
-    hooks: contributions.flatMap(({ plugin, parts }) => (parts.hooks ? { plugin, hooks: parts.hooks } : [])),
-    themeProperties: { ...themeProperties, ...themeSettings },
-    themeFiles: theme
-      ? [{ plugin: theme.plugin, files: theme.parts.theme!.files ?? [], ...(theme.parts.theme!.styles && { styles: theme.parts.theme!.styles }) }]
-      : [],
+    plugins,
+    blocks: createBlockRegistry(builtInBlocks, added, problems),
+    themeProperties: { ...readPluginTheme(plugins, problems), ...themeSettings },
   };
 }
 
-function checkPlugin(value: unknown, use: string, report: (message: string) => void): Plugin | undefined {
-  const plugin = value as Partial<Plugin> | null;
-  if (typeof plugin !== "object" || plugin === null || typeof plugin.setup !== "function" || typeof plugin.name !== "string") {
-    report(`"${use}" is not a plugin. Its default export needs a "name", an "api" version and a "setup" function`);
-  } else if (!/^(@[a-z0-9-]+\/)?[a-z0-9][a-z0-9-]*$/.test(plugin.name)) {
-    report(`"${plugin.name}" is not a valid plugin name. Use lowercase letters, numbers and hyphens`);
-  } else if (plugin.api !== PLUGIN_API) {
-    const isNewer = typeof plugin.api === "number" && plugin.api > PLUGIN_API;
+/** Checks a plugin and its options, and asks it what it adds. */
+async function startPlugin(
+  { setting, plugin: exported }: LoadedPlugin,
+  others: readonly ActivePlugin[],
+  problems: Problem[],
+): Promise<ActivePlugin | undefined> {
+  const { use, line } = setting;
+  const report = (message: string) => void problems.push({ file: "docweave.yaml", line, message });
+
+  const mistake = shapeMistake(exported, use);
+  if (mistake !== undefined) {
+    report(mistake);
+    return undefined;
+  }
+  const plugin = exported as Plugin;
+  const { name } = plugin;
+  if (others.some((other) => other.name === name)) {
+    report(`Two plugins are called "${name}"`);
+    return undefined;
+  }
+
+  const options = readOptions(name, plugin.options ?? {}, setting.options, report);
+  if (!options) return undefined;
+
+  try {
+    const contributions = await plugin.setup({ options });
+    const messages = checkContributions(contributions);
+    for (const message of messages) report(`Plugin "${name}": ${message}`);
+    return messages.length === 0 ? { name, use, line, contributions } : undefined;
+  } catch (error) {
+    report(`Plugin "${name}" couldn't start: ${error instanceof Error ? error.message : String(error)}`);
+    return undefined;
+  }
+}
+
+function shapeMistake(exported: unknown, use: string): string | undefined {
+  const plugin = exported as Partial<Plugin> | null;
+  if (typeof plugin !== "object" || typeof plugin?.setup !== "function" || typeof plugin.name !== "string") {
+    return `"${use}" is not a plugin. Its default export needs a "name", an "api" version and a "setup" function`;
+  }
+
+  const { name, api } = plugin;
+  if (!/^(@[a-z0-9-]+\/)?[a-z0-9][a-z0-9-]*$/.test(name)) {
+    return `"${name}" is not a valid plugin name. Use lowercase letters, numbers and hyphens`;
+  }
+  if (api !== PLUGIN_API) {
+    const isNewer = typeof api === "number" && api > PLUGIN_API;
     const advice = isNewer ? "Update Docweave" : "Update the plugin";
-    report(`Plugin "${plugin.name}" is made for plugin version ${plugin.api}, and this Docweave supports ${PLUGIN_API}. ${advice}`);
-  } else {
-    return plugin as Plugin;
+    return `Plugin "${name}" is made for plugin version ${api}, and this Docweave supports ${PLUGIN_API}. ${advice}`;
   }
   return undefined;
+}
+
+/** Reads the settings of the one plugin that may be a theme. */
+function readPluginTheme(plugins: readonly ActivePlugin[], problems: Problem[]): Record<string, string> {
+  const [theme, second] = plugins.filter(({ contributions }) => contributions.theme);
+  if (!theme) return {};
+  if (second) {
+    const message = `Plugins "${theme.name}" and "${second.name}" are both themes. Use one`;
+    problems.push({ file: "docweave.yaml", message });
+  }
+
+  return readTheme(theme.contributions.theme?.settings, (path, message) => {
+    const setting = ["theme", ...path].join(".");
+    problems.push({ file: "docweave.yaml", line: theme.line, message: `Plugin "${theme.name}", ${setting}: ${message}` });
+  });
 }

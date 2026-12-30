@@ -1,4 +1,4 @@
-order: [getting-started, writing, extending, reference, "...", roadmap, internal]
+order: [roadmap, getting-started, writing, extending, reference, "...", internal]
 defaults:
   hero:
     title: You build the library. Docweave builds its website

@@ -26,8 +26,8 @@ test.each(["plugin", "core", "renderer", "browser"])("%s has no file access", as
 // Folders and shared files inside a package, lowest first. Each may import only
 // itself and those before it. See "Inside a package" in docs/internal/architecture.md.
 test.each([
-  ["core", ["problem", "config", "content", "site"]],
-  ["renderer", ["drawing", "content", "document"]],
+  ["core", ["model", "routes", "config", "content", "site"]],
+  ["renderer", ["theme", "drawing", "content", "document"]],
   ["cli", ["own-files", "plugins", "project", "output", "commands"]],
 ])("folders in %s depend on each other in one direction", async (name, layers) => {
   const source = join(packages, name, "src");
@@ -46,6 +46,26 @@ test.each([
   }
   expect(count).toBeGreaterThan(5);
   expect(upward).toEqual([]);
+});
+
+// `html` escapes every value and `raw` escapes none. Each of these files says
+// why its use is safe. See packages/renderer/src/drawing/html.ts.
+test("only a few files use HTML without escaping it", async () => {
+  const uses = [];
+  for (const name of ["core", "renderer", "cli"]) {
+    const source = join(packages, name, "src");
+    for (const file of await readdir(source, { recursive: true })) {
+      if (file.endsWith(".ts") && /\braw\(/.test(await readFile(join(source, file), "utf8"))) uses.push(`${name}/${file.replaceAll("\\", "/")}`);
+    }
+  }
+  expect(uses.sort()).toEqual([
+    "cli/commands/dev.ts",
+    "renderer/content/blocks.ts",
+    "renderer/content/markdown.ts",
+    "renderer/document/document.ts",
+    "renderer/drawing/html.ts",
+    "renderer/drawing/icons.ts",
+  ]);
 });
 
 // The bundler can be exchanged by changing one file. Plugins only name a source

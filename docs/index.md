@@ -4,45 +4,39 @@ label: Readme
 template: landing
 ---
 
-Good documentation shouldn't make you responsible for a second project. Docweave turns a `docs` folder into a **complete website** for your library: you write the pages, and it takes care of design, navigation and search. There is **no frontend framework to choose, and no website code to maintain**.
-
-<Tabs>
-  <Tab title="Your files">
-
-  ```text
-  docweave.yaml
-  docs/
-    index.md
-    guides/
-      installation.md
-  ```
-
-  </Tab>
-  <Tab title="Your website">
-
-  ```text
-  /
-  /guides
-  /guides/installation
-  ```
-
-  </Tab>
-</Tabs>
+Good documentation shouldn't make you responsible for a second project. Write Markdown in a `docs` folder, and Docweave turns it into a **complete website** for your library.
 
 <Callout type="warning">
 Docweave is an early version and isn't published yet. See [what works today](./roadmap.md).
 </Callout>
 
-## Features
+## Your folders are your site
+
+```text
+docs/
+  index.md                 /
+  guides/
+    index.md               /guides
+    installation.md        /guides/installation
+```
+
+Add a file, and it has an address, a place in the sidebar and an entry in search. There is no page list to maintain.
+
+## Three steps
+
+<Steps>
+  <Step title="Write">Create `docs/index.md`. Plain [Markdown](./writing/markdown.md) is enough.</Step>
+  <Step title="Preview">Run `npx docweave dev` and see each change as you save.</Step>
+  <Step title="Publish">Run `npx docweave build` and put the result on [any static host](./getting-started/publishing.md).</Step>
+</Steps>
+
+## What you get
 
 <Cards>
-  <Card title="Add a file, get a page." href="./writing/files-and-folders.md">Addresses and the sidebar come from your folders.</Card>
-  <Card title="Any language.">It needs only your docs, so it works for a library written in anything.</Card>
-  <Card title="Any host." href="./getting-started/publishing.md">The result is plain files. No server, no service, no account.</Card>
-  <Card title="Components." href="./writing/components.md">Callouts, tabs, cards and steps, with no imports.</Card>
-  <Card title="Search built in.">Press Ctrl K. There is nothing to sign up for.</Card>
-  <Card title="Mistakes are explained.">Broken links and misspelled tags stop the build, with the file and line.</Card>
-  <Card title="Ready for AI tools.">Every page has a Markdown version, listed in an llms.txt.</Card>
-  <Card title="Open to change." href="./extending/plugins.md">Set the theme, add blocks, or replace parts of the page.</Card>
-  <Card title="Fast by default.">Pages are plain HTML and work without JavaScript.</Card>
+  <Card title="A finished design" icon="layout-dashboard" href="./writing/reader-features.md">Navigation, search, code highlighting, and light and dark themes.</Card>
+  <Card title="No web project" icon="feather">No framework or site code, for a library in any language.</Card>
+  <Card title="Mistakes caught early" icon="shield-check" href="./reference/troubleshooting.md">A broken link or misspelled tag stops the build and names the line.</Card>
+  <Card title="Components" icon="blocks" href="./writing/components.md">Callouts, tabs, cards, steps and examples, with no imports.</Card>
+  <Card title="Ready for AI tools" icon="bot" href="./writing/reader-features.md#ai-tools">A Markdown copy of each page, and an llms.txt that lists them.</Card>
+  <Card title="Room to grow" icon="puzzle" href="./extending/plugins.md">Set the theme, add your own blocks or change parts of the page.</Card>
 </Cards>

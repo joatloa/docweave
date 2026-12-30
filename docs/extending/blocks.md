@@ -4,43 +4,69 @@ description: Your own tags for Markdown, YAML and JSON pages.
 icon: toy-brick
 ---
 
-A block needs a name and a `render` function:
+A block is a component that you write yourself. Use one for something that appears on several pages, such as a price, a team member or a chart. Blocks are part of a [plugin](./plugins.md).
 
-```js title="extensions/pricing.js"
-import { defineBlock, definePlugin, html } from "docweave/plugin";
+## Your first block
 
-const price = defineBlock({
-  name: "price",
-  options: {
-    amount: { kind: "number", required: true },
-    plan: { kind: "text", values: ["free", "pro"] },
-  },
-  render: ({ options, children }) => html`
-    <div class="price"><strong>${options.amount}</strong> ${children}</div>`,
-  styles: new URL("./pricing.css", import.meta.url),
-});
+<Steps>
+  <Step title="Define it">
+    A block needs a name and a `render` function, which returns its HTML:
 
-export default definePlugin({
-  name: "pricing",
-  api: 1,
-  setup: () => ({ blocks: [price] }),
-});
-```
+    ```js title="extensions/pricing.js"
+    import { defineBlock, definePlugin, html } from "docweave/plugin";
 
-It works in every page format:
+    const price = defineBlock({
+      name: "price",
+      options: {
+        amount: { kind: "number", required: true },
+        plan: { kind: "text", values: ["free", "pro"] },
+      },
+      render: ({ options, children }) => html`
+        <div class="price"><strong>${options.amount}</strong> ${children}</div>`,
+      styles: new URL("./pricing.css", import.meta.url),
+    });
 
-```md
-<Price amount="5" plan="pro">For small teams.</Price>
-```
+    export default definePlugin({
+      name: "pricing",
+      api: 1,
+      setup: () => ({ blocks: [price] }),
+    });
+    ```
+  </Step>
+  <Step title="Style it">
+    `styles` is loaded only on pages that use the block. The [theme's properties](./theme.md#your-own-css) make it fit the site:
 
-```yaml
-- type: price
-  amount: 5
-  plan: pro
-  text: For small teams.
-```
+    ```css title="extensions/pricing.css"
+    .price {
+      padding: 16px;
+      border: 1px solid var(--dw-color-border);
+      border-radius: var(--dw-size-corners);
+    }
+    ```
+  </Step>
+  <Step title="Add the plugin to your site">
+    ```yaml title="docweave.yaml"
+    plugins:
+      - ./extensions/pricing.js
+    ```
+  </Step>
+  <Step title="Use it">
+    It works in every page format:
 
-The [theme page](./theme.md) shows a real one. Its [source](https://github.com/joatloa/docweave/tree/main/extensions/theme-preview) is in Docweave's repository.
+    ```md
+    <Price amount="5" plan="pro">For small teams.</Price>
+    ```
+
+    ```yaml
+    - type: price
+      amount: 5
+      plan: pro
+      text: For small teams.
+    ```
+  </Step>
+</Steps>
+
+Names use lowercase letters, numbers and hyphens. A block called `price-table` is `<PriceTable>` in Markdown.
 
 ## Options
 
@@ -53,28 +79,73 @@ The [theme page](./theme.md) shows a real one. Its [source](https://github.com/j
 | `url` | A link. Unsafe kinds are refused | `href="./page.md"` |
 | `icon` | An [icon](../reference/docweave-file.md#icons) name | `icon="star"` |
 
-For other rules, add `validate(options)` and return a message if something is wrong. `children` and `parent` limit which blocks can go inside which.
+Every kind accepts `required: true`. An option that isn't given is `undefined`, so choose a default in `render`: `options.plan ?? "free"`. Docweave converts and checks values before `render` runs, and reports mistakes with their file and line.
+
+For other rules, add `validate` and return a message if something is wrong:
+
+```js
+validate: ({ amount }) => (amount < 0 ? "A price can't be negative" : undefined),
+```
+
+Don't call an option `type`, `contents` or `text`. In YAML and JSON pages, those already have a meaning.
+
+## Content
+
+`children` is everything between the tags, ready to place in your HTML. To limit what can go inside, or where the block can be used:
+
+```js
+defineBlock({ name: "plans", children: ["plan"], render: /* ... */ });
+defineBlock({ name: "plan", parent: "plans", render: /* ... */ });
+```
+
+- `children` on the definition lists the blocks allowed directly inside. `"markdown"` stands for text, and an empty list allows nothing.
+- `parent` names the only block that this one can be directly inside.
+- `childBlocks`, in `render`, gives the blocks inside one by one, each with its `name`, `options` and `children`. The built-in tabs use it to draw buttons and panels separately.
 
 ## Drawing
 
-`render` runs while the site is built. Besides `options` and `children`, it receives:
+`render` runs while the site is built, not in the reader's browser. Besides `options` and `children`, it receives:
 
 | Helper | Use |
 |---|---|
 | `link(href)` | Links to pages and files. The build checks them. |
 | `icon(name)` | Draws an icon. |
-| `heading(text, level)` | Adds a heading to "On this page". Returns its ID. |
+| `heading(text, level)` | Adds a heading of level 2 or 3 to "On this page" and search. Returns its ID. |
 | `uniqueId()` | An ID for labels and controls. |
 | `childBlocks` | The blocks inside, one by one. |
-| `page` | The page's address, title and description. |
+| `page` | The page's address, title, description and template. |
+| `renderDefault()` | The original, when you [replace a built-in block](#replace-a-built-in-block). |
 
-The content of a block is always searchable. Add `text(options)` if an option holds words worth finding, such as a title.
+Always pass links through `link`, so that they work in a subfolder and broken ones are found:
 
-`styles` is loaded only on pages that use the block.
+```js
+render: ({ options, link, icon, heading }) => html`
+  <h2 id="${heading(options.title, 2)}">${options.title}</h2>
+  <a href="${link(options.href)}">${icon("arrow-right")} Read more</a>`,
+```
+
+`render` may be `async`, for example to read a file.
+
+The content of a block is always searchable. Add `text(options)` if an option holds words worth finding, such as a title:
+
+```js
+text: ({ title }) => title,
+```
 
 ## Interactive blocks
 
-Point `client` at a file with a default export. It is called with the block's element and options:
+To react to clicks or draw in the browser, point `client` at a second file:
+
+```js title="extensions/counter.js"
+defineBlock({
+  name: "counter",
+  options: { start: { kind: "number", required: true } },
+  render: ({ options }) => html`<button type="button">${options.start}</button>`,
+  client: new URL("./counter.client.ts", import.meta.url),
+});
+```
+
+Its default export is called once for each use of the block, with the block's element and options:
 
 ```ts title="extensions/counter.client.ts"
 import confetti from "canvas-confetti";
@@ -89,9 +160,13 @@ export default function start(element: HTMLElement, options: { start: number }) 
 }
 ```
 
-Write ordinary TypeScript, JavaScript or JSX, and import any package you have installed. Docweave bundles it. Readers download it only on pages that use the block, and code that several blocks share is downloaded once. For something large, use `await import("...")` at the moment it is needed.
+- **Write ordinary TypeScript, JavaScript or JSX,** and import any package you have installed. Docweave bundles it.
+- **Readers download it only on pages that use the block,** and code that several blocks share is downloaded once.
+- **For something large,** use `await import("...")` at the moment it is needed.
+- **The HTML from `render` is what readers see first,** and all they see if the code fails. It should make sense by itself.
+- **Options are visible to readers** in the page's source.
 
-The HTML from `render` is what readers see first, so it should make sense by itself.
+CSS can't be imported in browser code. Use `styles`.
 
 ## React, Vue, Svelte and others
 
@@ -108,11 +183,11 @@ import { Chart } from "./chart-component.js";
 export default (element, options) => hydrateRoot(element, <Chart {...options} />);
 ```
 
-The shared component is read by Node too, so write it without JSX, or build it first. `render` may return a promise, for frameworks that draw asynchronously. Vue and Svelte files need their own compiler, so build those before giving them to Docweave.
+The shared component is read by Node too, so write it without JSX, or build it first. Vue and Svelte files need their own compiler, so build those before giving them to Docweave.
 
 ## Replace a built-in block
 
-Use the built-in name and set `replaces`. The original options stay, and `renderDefault()` draws the original:
+Use the built-in name and set `replaces`. The original options stay and you can add more. `renderDefault()` draws the original:
 
 ```js
 defineBlock({
@@ -121,3 +196,7 @@ defineBlock({
   render: ({ renderDefault }) => html`<div class="my-callout">${renderDefault()}</div>`,
 });
 ```
+
+Every existing page then uses your version. The names are `callout`, `tabs`, `tab`, `cards`, `card`, `steps`, `step`, `button` and `example`. Blocks from other plugins can't be replaced.
+
+The [plugin API](../reference/plugin-api.md#blocks) has the complete list of fields.

@@ -1,0 +1,39 @@
+import { readFile } from "node:fs/promises";
+import { buildSite, createBlockRegistry, parseConfig, parseDocs, planRoutes } from "@docweave/core";
+import { builtInBlocks } from "@docweave/renderer";
+import { expect, test } from "vitest";
+
+// The introduction of model.ts explains the data with an example. This runs it.
+test("the example in model.ts is true", async () => {
+  const text = await readFile(new URL("../src/model.ts", import.meta.url), "utf8");
+  const comment = text.slice(0, text.indexOf("*/")).replace(/^ \* ?/gm, "");
+  const source = /^ {2}---\n[\s\S]*?<\/Callout>\n/m.exec(comment)![0].replace(/^ {2}/gm, "");
+
+  const file = "guides/install.md";
+  expect(comment).toContain(`docs/${file}`);
+  const docs = parseDocs(planRoutes([file], []), new Map([[file, source]]), createBlockRegistry(builtInBlocks, [], []), []);
+  const site = buildSite(parseConfig("", "folder", []), docs, { audience: "public" }, []);
+
+  const contents = [
+    { kind: "markdown", source: "Run this **first**.", line: 4 },
+    {
+      kind: "component",
+      name: "callout",
+      options: { type: "warning" },
+      children: [{ kind: "markdown", source: "Needs Node 22.", line: 7 }],
+      line: 6,
+    },
+  ];
+  expect(docs.pages).toEqual([{ file, route: "/guides/install", source, settings: { label: "Install" }, contents }]);
+  expect(site.pages[0]).toEqual({
+    file,
+    route: "/guides/install",
+    title: "Install",
+    label: "Install",
+    template: "doc",
+    visibility: "public",
+    contents,
+    markdown: source,
+    isGenerated: false,
+  });
+});
