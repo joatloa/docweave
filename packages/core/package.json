@@ -1,0 +1,18 @@
+{
+  "name": "@docweave/core",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Routes, settings, content and navigation. Does no file access itself.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@docweave/plugin": "workspace:*",
+    "yaml": "^2.9.1"
+  }
+}

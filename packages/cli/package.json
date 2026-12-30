@@ -1,0 +1,27 @@
+{
+  "name": "docweave",
+  "version": "0.1.0-alpha.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Turns a docs folder into a complete static website",
+  "type": "module",
+  "exports": {
+    "./plugin": {
+      "types": "./dist/plugin.d.ts",
+      "default": "./dist/plugin.js"
+    }
+  },
+  "bin": {
+    "docweave": "./bin/docweave.js"
+  },
+  "dependencies": {
+    "@docweave/browser": "workspace:*",
+    "@docweave/core": "workspace:*",
+    "@docweave/plugin": "workspace:*",
+    "@docweave/renderer": "workspace:*",
+    "@fontsource-variable/geist": "^5.3.0",
+    "@fontsource-variable/geist-mono": "^5.3.0",
+    "rolldown": "^1.6.0",
+    "shiki": "^4.0.0"
+  }
+}

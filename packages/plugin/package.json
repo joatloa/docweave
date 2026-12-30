@@ -1,0 +1,8 @@
+{
+  "name": "@docweave/plugin",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The public plugin contract. Published as docweave/plugin.",
+  "type": "module",
+  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } }
+}

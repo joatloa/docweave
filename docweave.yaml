@@ -1,0 +1,11 @@
+name: Docweave
+description: Turns a docs folder into a complete website for your library.
+url: https://joatloa.github.io/docweave
+repository: https://github.com/joatloa/docweave
+favicon: _assets/favicon.svg
+links:
+  - { label: Roadmap, href: roadmap.md }
+  - { label: Command line, href: reference/cli.md }
+plugins:
+  - ./extensions/theme-preview/index.js
+  - ./extensions/diagram/index.js

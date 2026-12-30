@@ -1,0 +1,34 @@
+---
+template: landing
+tab: true
+---
+
+## Works today
+
+- Pages, addresses and navigation from files and folders
+- Markdown, YAML and JSON pages
+- Callouts, tabs, cards, steps, examples and landing pages
+- Search, code highlighting, icons, and light and dark themes
+- A live preview, and a build that works on any static host
+- Unlisted and private pages, and a separate site for internal docs
+- Checking for mistakes and broken links
+- `llms.txt` and Markdown versions of pages, for AI tools
+- Theme settings, and plugins for blocks, page regions and build steps
+
+## Coming in 0.1.0
+
+- API references for TypeScript and Rust, inside the same website
+- Several libraries in one site, each with its own navigation
+
+## Before 1.0
+
+- API references for Python
+- Publishing one library of a project as a website of its own
+- Links to libraries documented on other sites
+- Several versions of the docs side by side
+- Links from examples to services such as StackBlitz and Replit, set up in one place
+
+## Later
+
+- More languages
+- Running examples in the page, if enough people need it

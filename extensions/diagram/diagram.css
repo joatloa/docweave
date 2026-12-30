@@ -1,0 +1,6 @@
+.diagram { margin: 0 0 var(--dw-size-space); }
+.diagram figcaption { margin-top: 10px; color: var(--dw-color-muted); font-size: 14px; text-align: center; }
+.diagram-source > :last-child { margin-bottom: 0; }
+.diagram-picture { overflow-x: auto; padding: 24px 16px; border: var(--dw-size-borders) solid var(--dw-color-border); border-radius: var(--dw-size-corners); text-align: center; }
+.diagram-picture svg { max-width: 100%; height: auto; }
+.diagram-picture p { margin: 0; }

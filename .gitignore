@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dist-internal/
+_site/
+.package/
+*.tsbuildinfo
+.docweave/
+.DS_Store
+.env

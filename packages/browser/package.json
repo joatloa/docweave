@@ -1,0 +1,20 @@
+{
+  "name": "@docweave/browser",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "description": "The small script for search, tabs and the table of contents",
+  "type": "module",
+  "exports": {
+    "./script": "./dist/docweave.js"
+  },
+  "scripts": {
+    "bundle": "rolldown src/index.ts --file dist/docweave.js --format iife --platform browser --minify"
+  },
+  "devDependencies": {
+    "rolldown": "^1.6.0"
+  },
+  "dependencies": {
+    "minisearch": "^7.2.0"
+  }
+}

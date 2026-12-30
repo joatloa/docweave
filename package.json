@@ -1,0 +1,27 @@
+{
+  "name": "docweave-monorepo",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@11.20.0",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "build": "tsc -b && pnpm --filter @docweave/browser bundle",
+    "clean": "node -e \"const fs=require('fs');for(const p of fs.readdirSync('packages'))for(const f of ['dist','tsconfig.tsbuildinfo'])fs.rmSync('packages/'+p+'/'+f,{recursive:true,force:true})\"",
+    "test": "pnpm build && vitest run",
+    "docweave": "node packages/cli/bin/docweave.js",
+    "check": "node packages/cli/bin/docweave.js check && node packages/cli/bin/docweave.js check --internal",
+    "dev": "node packages/cli/bin/docweave.js dev",
+    "site": "node packages/cli/bin/docweave.js build --out _site",
+    "test:package": "pnpm build && node scripts/smoke-test.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

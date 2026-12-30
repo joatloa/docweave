@@ -1,0 +1,77 @@
+import { readFile, readdir } from "node:fs/promises";
+import { dirname, join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+import { expect, test } from "vitest";
+
+const packages = fileURLToPath(new URL("../packages", import.meta.url));
+
+async function importsOf(name: string): Promise<string[]> {
+  const source = join(packages, name, "src");
+  const files = (await readdir(source, { recursive: true })).filter((file) => file.endsWith(".ts"));
+  const contents = await Promise.all(files.map((file) => readFile(join(source, file), "utf8")));
+  return contents.flatMap((text) => [...text.matchAll(/(?:from|import)\s*\(?\s*["']([^"']+)["']/g)].map((match) => match[1]!));
+}
+
+// A site must work without API extraction. See "Packages" in docs/internal/architecture.md.
+test.each(["core", "renderer", "browser", "cli"])("%s does not depend on API extraction", async (name) => {
+  const imports = await importsOf(name);
+  expect(imports.length).toBeGreaterThan(0);
+  expect(imports.filter((path) => /^@docweave\/(api|adapter-)/.test(path))).toEqual([]);
+});
+
+test.each(["plugin", "core", "renderer", "browser"])("%s has no file access", async (name) => {
+  expect((await importsOf(name)).filter((path) => path.startsWith("node:"))).toEqual([]);
+});
+
+// Folders and shared files inside a package, lowest first. Each may import only
+// itself and those before it. See "Inside a package" in docs/internal/architecture.md.
+test.each([
+  ["core", ["problem", "config", "content", "site"]],
+  ["renderer", ["drawing", "content", "document"]],
+  ["cli", ["own-files", "plugins", "project", "output", "commands"]],
+])("folders in %s depend on each other in one direction", async (name, layers) => {
+  const source = join(packages, name, "src");
+  const layerOf = (file: string) => relative(source, file).split(/[\\/]/)[0]!.replace(/\.[jt]s$/, "");
+  const upward = [];
+  let count = 0;
+  for (const file of (await readdir(source, { recursive: true })).filter((path) => path.endsWith(".ts"))) {
+    const from = layerOf(join(source, file));
+    if (!layers.includes(from)) continue;
+    const text = await readFile(join(source, file), "utf8");
+    for (const [, path] of text.matchAll(/(?:from|import)\s*\(?\s*["'](\.[^"']+)["']/g)) {
+      const to = layerOf(join(source, dirname(file), path!));
+      count++;
+      if (!layers.includes(to) || layers.indexOf(to) > layers.indexOf(from)) upward.push(`${file} imports ${path}`);
+    }
+  }
+  expect(count).toBeGreaterThan(5);
+  expect(upward).toEqual([]);
+});
+
+// The bundler can be exchanged by changing one file. Plugins only name a source
+// file and get a function called, and neither mentions what is in between.
+test("only one file knows which bundler is used", async () => {
+  const mentions = [];
+  for (const name of ["plugin", "core", "renderer", "browser", "cli"]) {
+    const source = join(packages, name, "src");
+    for (const file of await readdir(source, { recursive: true })) {
+      if (file.endsWith(".ts") && /rolldown/i.test(await readFile(join(source, file), "utf8"))) mentions.push(`${name}/${file.replaceAll("\\", "/")}`);
+    }
+  }
+  expect(mentions).toEqual(["cli/output/bundle.ts"]);
+});
+
+test("Docweave's own plugins use only the public contract", async () => {
+  const extensions = fileURLToPath(new URL("../extensions", import.meta.url));
+  const files = (await readdir(extensions, { recursive: true })).filter((file) => /\.[jt]s$/.test(file) && !file.includes("node_modules"));
+  expect(files.length).toBeGreaterThan(3);
+  for (const file of files) {
+    const text = await readFile(join(extensions, file), "utf8");
+    const imports = [...text.matchAll(/(?:from|import)\s*\(?\s*["']([^"']+)["']/g)].map((match) => match[1]!);
+    expect(imports.filter((path) => /docweave|^\.\.\//.test(path) && path !== "docweave/plugin"), file).toEqual([]);
+  }
+});
+
+test("the plugin contract imports nothing outside itself", async () => {
+  expect((await importsOf("plugin")).filter((path) => !path.startsWith("./"))).toEqual([]);
+});

@@ -1,0 +1,9 @@
+order: [getting-started, writing, extending, reference, "...", roadmap, internal]
+defaults:
+  hero:
+    title: You build the library. Docweave builds its website
+    description: Write Markdown in a docs folder and get a complete documentation website, with no web project to maintain.
+    announcement: { label: See what is coming in 0.1.0, href: roadmap.md }
+    actions:
+      - { label: Get started, href: getting-started/installation.md }
+      - { label: Components, href: writing/components.md }

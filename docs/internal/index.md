@@ -1,0 +1,46 @@
+---
+title: Working on Docweave
+description: Set up the repository, find your way around, and keep these pages true.
+---
+
+These pages are for people who change Docweave itself. They are [internal docs](../writing/internal-docs.md): `pnpm dev` shows them and the public site doesn't.
+
+## Set up
+
+You need Node 22.12 or newer, and pnpm.
+
+```bash
+pnpm install
+pnpm build
+pnpm dev      # this site at http://localhost:4000
+```
+
+| Command | Does |
+|---|---|
+| `pnpm clean` | Removes build output. Run it, then `pnpm build`, if a build fails after files moved |
+| `pnpm test` | Builds and runs all tests |
+| `pnpm check` | Checks the public and the internal docs |
+| `pnpm test:package` | Packs the npm package, installs it elsewhere and tries it |
+| `pnpm site` | Builds the public site to `_site` |
+
+## Where to look
+
+| Question | Page |
+|---|---|
+| What are projects, libraries, audiences and sites? | [Project model](./project-model.md) |
+| How do files become a website? | [Architecture](./architecture.md) |
+| Why does the plugin contract look like this? | [Extensibility](./extensibility.md) |
+| How will API references work? | [API reference](./api-reference.md) |
+| Why was something decided? | [Decisions](./decisions.md) |
+| What comes next? | [Plan](./plan.md) |
+
+## Keeping docs true
+
+1. **One home for each fact.** What a user can do is in the public docs, and only there. These pages link to it and add the reasons and the internals.
+2. **Describe what is, in the present tense.** A part that isn't built says so at its top.
+3. **Change a page in the same pull request as the code** it describes.
+4. **A design shrinks once it is built.** Its user-facing part moves to the public docs, its reasons stay, and the rest is deleted. Git keeps the history.
+5. **Prefer a test to a sentence.** If a rule can be tested, test it, and name the rule here without its details.
+6. **The plan lists only unfinished work.** Finished work is in the public [roadmap](../roadmap.md).
+
+`pnpm check` runs in CI and catches links to pages and headings that have moved. It can't tell that a sentence is outdated, which is why these pages are few and short.

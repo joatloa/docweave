@@ -1,0 +1,6 @@
+title: Internals
+icon: wrench
+tab: true
+order: [project-model, architecture, extensibility, api-reference, decisions, plan]
+defaults:
+  visibility: internal

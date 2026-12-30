@@ -1,0 +1,20 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "packages/plugin"
+    },
+    {
+      "path": "packages/core"
+    },
+    {
+      "path": "packages/renderer"
+    },
+    {
+      "path": "packages/browser"
+    },
+    {
+      "path": "packages/cli"
+    }
+  ]
+}

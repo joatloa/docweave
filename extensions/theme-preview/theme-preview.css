@@ -1,0 +1,11 @@
+.theme-preview { margin-bottom: var(--dw-size-space); border: var(--dw-size-borders) solid var(--dw-color-border); border-radius: var(--dw-size-corners); font-size: 14px; }
+.theme-preview-title, .theme-preview-controls { margin: 0; padding: 10px 16px; }
+.theme-preview-title { border-bottom: var(--dw-size-borders) solid var(--dw-color-border); font-weight: 500; }
+.theme-preview ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; margin: 0; padding: 16px; list-style: none; }
+.theme-preview li { display: flex; align-items: center; gap: 10px; margin: 0; padding: 0; color: var(--dw-color-muted); }
+.theme-preview li span { width: 24px; height: 24px; border: 1px solid var(--dw-color-border); border-radius: var(--dw-size-corners); }
+.theme-preview-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; border-top: var(--dw-size-borders) solid var(--dw-color-border); }
+.theme-preview-controls label { display: flex; align-items: center; gap: 10px; }
+.theme-preview-controls input[type="range"] { accent-color: var(--dw-color-accent); }
+.theme-preview-controls button { margin-left: auto; border: 0; background: none; color: var(--dw-color-muted); cursor: pointer; }
+.theme-preview-controls button:hover { color: var(--dw-color-text); }

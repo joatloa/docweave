@@ -1,0 +1,3 @@
+icon: library
+tab: true
+order: [docweave-file, layout-file, cli]

@@ -1,0 +1,23 @@
+import { startClients } from "./clients.js";
+import { enableColorScheme } from "./color-scheme.js";
+import { enableCopy } from "./copy.js";
+import { enableSearch } from "./search.js";
+import { keepSidebarPosition } from "./sidebar.js";
+import { enableTabs } from "./tabs.js";
+import { trackHeadings } from "./toc.js";
+
+// The page is already complete. Everything here is an extra on top of it.
+const script = document.currentScript as HTMLScriptElement;
+/** The site's root address. This script is always at `_docweave/docweave.js` inside it. */
+const siteRoot = new URL("../", script.src);
+
+if (navigator.platform.startsWith("Mac")) {
+  for (const hint of document.querySelectorAll(".dw-search-open kbd")) hint.textContent = "⌘ K";
+}
+keepSidebarPosition();
+enableColorScheme(document.body);
+enableTabs(document.body);
+enableCopy(document.body);
+enableSearch(document.body, siteRoot);
+trackHeadings(document.body);
+startClients(document.body);
