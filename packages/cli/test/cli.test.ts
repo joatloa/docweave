@@ -166,7 +166,7 @@ test("a missing docs folder is explained", async () => {
 });
 
 test("dev serves from memory, updates when files change and shows mistakes", async () => {
-  await write({ "docs/index.md": "One", "docs/guides/a.md": "---\nvisibility: private\n---\nDraft", "secret.txt": "no" });
+  await write({ "docweave.yaml": "url: https://x.example/lib", "docs/index.md": "One", "docs/guides/a.md": "---\nvisibility: private\n---\nDraft", "secret.txt": "no" });
   const { server, close } = await createDevServer(root);
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -179,6 +179,8 @@ test("dev serves from memory, updates when files change and shows mistakes", asy
     expect(await get("/guides/a")).toMatchObject({ status: 302, location: "/guides/a/" });
     expect((await get("/guides/a/")).text).toContain("Draft");
     expect(await get("/nope/")).toMatchObject({ status: 404, text: expect.stringContaining("Page not found") });
+    // The preview is at the root, even if the site will be in a subfolder.
+    expect((await get("/nope/")).text).toContain('href="/_docweave/docweave.css"');
     expect((await get("/..%2fsecret.txt")).status).toBe(404);
 
     await write({ "docs/new-page.md": "[x](./gone.md)" });

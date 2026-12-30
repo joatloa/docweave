@@ -28,6 +28,7 @@ function toCard(item: NavItem): ComponentBlock {
 
 export const NOT_FOUND_ROUTE = "/404.html";
 
+/** The renderer draws its text, which is part of the design. */
 export function notFoundPage(): Page {
   return {
     file: "404.md",
@@ -36,7 +37,7 @@ export function notFoundPage(): Page {
     label: "Page not found",
     template: "page",
     visibility: "public",
-    contents: [markdown("There is no page at this address. [Go to the homepage](/).")],
+    contents: [],
     isGenerated: true,
   };
 }

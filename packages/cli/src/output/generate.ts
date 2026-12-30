@@ -38,7 +38,7 @@ export async function generateSite(project: Project, options: SiteOptions): Prom
     references,
     highlight: await createHighlight(markdownSources(site.pages)),
     publishPluginFile: (plugin, file, kind) => pluginFiles.add(plugin, file, kind),
-  });
+  }, options.isPreview);
   const finished = finishedPages(pages);
 
   // ----- Check what the pages refer to

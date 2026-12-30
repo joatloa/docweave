@@ -6,6 +6,7 @@ import { uiIcon } from "../drawing/icons.js";
 import { renderRegion } from "../drawing/regions.js";
 import { renderBrand, renderControls, renderLink, renderSiteLinks, renderTabs } from "./header.js";
 import { renderNavigation, renderPager, renderToc } from "./navigation.js";
+import { renderNotFound } from "./not-found.js";
 
 /** Puts the site around a page: its header, navigation and table of contents. */
 export function renderShell(context: RenderContext, rendered: RenderedPage): Html {
@@ -42,7 +43,7 @@ ${siteLinks}${sidebarBottom}
   // ----- Content
   const pager = page.template === "doc" && tab ? renderPager(pagesIn(tab), context) : EMPTY;
   const isNotFound = page.route === NOT_FOUND_ROUTE;
-  const content = isNotFound ? renderRegion("not-found", context, rendered.html) : rendered.html;
+  const content = isNotFound ? renderRegion("not-found", context, renderNotFound(context)) : rendered.html;
   const footer = renderRegion("footer", context);
   const parts = [
     renderRegion("content-top", context),

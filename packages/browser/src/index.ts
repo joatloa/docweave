@@ -2,6 +2,7 @@ import { startClients } from "./clients.js";
 import { enableColorScheme } from "./color-scheme.js";
 import { enableCopy } from "./copy.js";
 import { enableSearch } from "./search.js";
+import { varyNotFoundMessage } from "./not-found.js";
 import { keepSidebarPosition } from "./sidebar.js";
 import { enableTabs } from "./tabs.js";
 import { trackHeadings } from "./toc.js";
@@ -23,6 +24,7 @@ enableTabs(document.body);
 enableCopy(document.body);
 enableSearch(document.body, siteRoot);
 trackHeadings(document.body);
+varyNotFoundMessage(document.body);
 
 // ----- Blocks from plugins
 startClients(document.body);

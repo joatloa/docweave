@@ -98,6 +98,15 @@ main:focus { outline: none; }
 .dw-landing main > h2::after { content: ""; flex: 1; height: 1px; background: var(--dw-color-border); }
 .dw-landing main > h2.dw-landing-title { margin-top: 0; font: 14px/24px var(--dw-font-code); text-transform: uppercase; }
 
+/* Not found */
+[data-not-found] .dw-page main { position: relative; display: grid; place-content: center; max-width: none; min-height: calc(100dvh - var(--dw-header)); padding-block: 48px; isolation: isolate; text-align: center; }
+[data-not-found] .dw-page main::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--dw-color-text); opacity: .25; mask: ${weave}, radial-gradient(ellipse 60% 75% at 50% 50%, transparent 45%, #000); mask-composite: intersect; }
+.dw-not-found h1 { margin: 0; font-weight: 450; letter-spacing: -.03em; }
+.dw-not-found p { margin: 12px 0 0; color: var(--dw-color-muted); text-wrap: balance; }
+.dw-not-found .dw-not-found-code { margin: 0 0 12px; color: var(--dw-color-text); font: 500 clamp(80px, 18vw, 144px)/1 var(--dw-font-code); letter-spacing: -.06em; }
+.dw-not-found .dw-actions { justify-content: center; }
+.dw-not-found button { cursor: pointer; }
+
 /* Docs layout */
 .dw-doc { display: grid; grid-template-columns: var(--dw-side) minmax(0, 1fr) 268px; grid-template-rows: auto 1fr; }
 .dw-doc .dw-header { grid-column: 1 / -1; }

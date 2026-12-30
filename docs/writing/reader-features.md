@@ -29,6 +29,10 @@ To make your pages easy to find, use the words your readers would use, especiall
 - **Previous and next** links follow the order of the sidebar.
 - **On small screens,** all of this moves into a menu.
 
+## Page not found
+
+An address that doesn't exist shows a page with a way home and a search button, and a different message on each visit. A plugin can replace its text through the [`not-found` region](../extending/regions-and-hooks.md#regions).
+
 ## Light and dark
 
 The site follows the reader's device. A button switches between the two, and the choice is remembered in that browser. To change the colours of either, see [Theme](../extending/theme.md).

@@ -19,7 +19,7 @@ export interface DrawnPage {
 }
 
 /** Adds the HTML of every page, and the source of those written in Markdown. */
-export async function renderPages(files: OutputFiles, context: SiteContext): Promise<DrawnPage[]> {
+export async function renderPages(files: OutputFiles, context: SiteContext, isPreview = false): Promise<DrawnPage[]> {
   const draw = async (page: Page, path: string, root: string): Promise<DrawnPage> => {
     const pageContext = { ...context, page, root };
     const rendered = await renderPage(pageContext);
@@ -34,8 +34,9 @@ export async function renderPages(files: OutputFiles, context: SiteContext): Pro
   }
 
   // Hosts show this page at any depth, so its links can't be relative.
+  // A preview is always at the root, wherever the site will be published.
   const { url } = context.site.config;
-  await draw(notFoundPage(), "404.html", url === undefined ? "/" : `${new URL(url).pathname.replace(/\/+$/, "")}/`);
+  await draw(notFoundPage(), "404.html", url === undefined || isPreview ? "/" : `${new URL(url).pathname.replace(/\/+$/, "")}/`);
   return drawn;
 }
 
