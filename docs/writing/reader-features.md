@@ -59,5 +59,6 @@ The text version is your file as you wrote it, including its settings and commen
 - Readers who ask their device for less motion see no animations.
 - Nothing is loaded from other servers, unless you or a plugin add it. Fonts are part of your site.
 - The search index is downloaded only when someone searches.
+- In Chrome, Edge and similar browsers, a page starts to load when the pointer rests on its link. Moving over many links doesn't load them all.
 
 You can help too: [describe your images](./pages.md#images), write link texts that make sense by themselves, and keep headings in order.

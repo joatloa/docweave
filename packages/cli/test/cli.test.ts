@@ -160,6 +160,16 @@ test("animations can be turned off for the whole site", async () => {
   expect(await read("dist/_docweave/docweave.css")).not.toContain("@view-transition");
 });
 
+test("only fonts that the site uses are loaded early", async () => {
+  const preloaded = async () => [...(await read("dist/a/index.html")).matchAll(/rel="preload" href="([^"]+)"/g)].map((match) => match[1]);
+  await write({ "docs/index.md": "", "docs/a.md": "" });
+  expect(await run(["build", root])).toBe(0);
+  expect(await preloaded()).toEqual(["../_docweave/fonts/geist.woff2", "../_docweave/fonts/geist-mono.woff2"]);
+  await write({ "docweave.yaml": "theme: { fonts: { body: Inter } }" });
+  expect(await run(["build", root])).toBe(0);
+  expect(await preloaded()).toEqual(["../_docweave/fonts/geist-mono.woff2"]);
+});
+
 test("a missing docs folder is explained", async () => {
   expect(await run(["build", root])).toBe(1);
   expect(output[0]).toContain("There is no docs folder at");

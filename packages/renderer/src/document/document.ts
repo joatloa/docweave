@@ -14,6 +14,28 @@ const EARLY_SCRIPT = raw(`
 if(!/(\\/|\\.html)$/.test(location.pathname)&&!document.documentElement.dataset.notFound)history.replaceState(null,"",location.pathname+"/"+location.search+location.hash);
 try{var s=localStorage.getItem("docweave-color-scheme");if(s==="light"||s==="dark")document.documentElement.style.colorScheme=s}catch(e){}`.trim());
 
+/**
+ * Lets the browser load a page when the pointer rests on its link. The browser
+ * itself ignores a pointer that only passes by, keeps very few pages at a time,
+ * and stops when the reader saves data. Those that don't know this skip it.
+ * Addresses of pages end with "/", so files and other sites are never loaded.
+ */
+const PREFETCH_RULES = raw(
+  JSON.stringify({
+    prefetch: [
+      {
+        where: {
+          and: [
+            { href_matches: ["/", "/*/"] },
+            { not: { selector_matches: "[href^='#'], [aria-current='page']" } },
+          ],
+        },
+        eagerness: "moderate",
+      },
+    ],
+  }),
+);
+
 /** Renders a complete HTML file. The content and navigation work without JavaScript. */
 export function renderDocument(context: RenderContext, rendered: RenderedPage): string {
   const { site, page } = context;
@@ -78,11 +100,23 @@ function renderHead(context: RenderContext, rendered: RenderedPage, isNotFound: 
   if (config.stylesheet !== undefined) {
     lines.push(stylesheet(linkTo(config.stylesheet, context, "docweave.yaml")));
   }
+  for (const font of usedFonts(context)) {
+    lines.push(html`<link rel="preload" href="${ownFileLink(`fonts/${font}`, context)}" as="font" type="font/woff2" crossorigin>`);
+  }
   lines.push(html`<script defer src="${ownFileLink("docweave.js", context)}"></script>`);
+  lines.push(html`<script type="speculationrules">${PREFETCH_RULES}</script>`);
 
   const added = renderRegion("head", context);
   if (!isEmpty(added)) lines.push(added);
   return joinLines(lines);
+}
+
+/** The theme's own fonts, without those that settings replace. Otherwise they load only after the CSS. */
+function usedFonts({ site, plugins }: RenderContext): string[] {
+  const isReplaced = (name: "body" | "code") =>
+    site.config.theme[`--dw-font-${name}`] !== undefined ||
+    plugins.some(({ contributions }) => contributions.theme?.settings?.fonts?.[name] !== undefined);
+  return [...(isReplaced("body") ? [] : ["geist.woff2"]), ...(isReplaced("code") ? [] : ["geist-mono.woff2"])];
 }
 
 /** Publishes the files of the theme plugin, if there is one, and returns the addresses of its CSS. */
