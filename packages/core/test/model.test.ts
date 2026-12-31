@@ -5,7 +5,8 @@ import { expect, test } from "vitest";
 
 // The introduction of model.ts explains the data with an example. This runs it.
 test("the example in model.ts is true", async () => {
-  const text = await readFile(new URL("../src/model.ts", import.meta.url), "utf8");
+  // Git on Windows can check files out with CRLF line endings.
+  const text = (await readFile(new URL("../src/model.ts", import.meta.url), "utf8")).replaceAll("\r\n", "\n");
   const comment = text.slice(0, text.indexOf("*/")).replace(/^ \* ?/gm, "");
   const source = /^ {2}---\n[\s\S]*?<\/Callout>\n/m.exec(comment)![0].replace(/^ {2}/gm, "");
 
