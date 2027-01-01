@@ -4,7 +4,7 @@
  *   docweave.yaml + docs/
  *     │  loadProject    reads files and parses them
  *     ▼
- *   SiteConfig, SourceDocs     what the author wrote, file by file
+ *   SiteConfig, SourceLibrary  what the author wrote, file by file
  *     │  buildSite      settles inheritance, visibility, order and tabs
  *     ▼
  *   Site                       the pages and navigation of one build
@@ -34,6 +34,7 @@
  *
  * and then a `Page`, in which nothing is left open:
  *
+ *   library     ""            the project itself, as it has no libraries
  *   title       "Install"     from the file name
  *   label       "Install"     from the file
  *   template    "doc"         from the folders above it, or the default
@@ -121,14 +122,21 @@ export interface Inheritable {
 
 // ----- What the author wrote
 
-/** `docweave.yaml`: what the site is, but never which pages it has. */
-export interface SiteConfig {
-  /** The project folder's name, if the author gives none. */
+/** What a library says about itself in its `docweave.yaml`. The project's own docs count as one. */
+export interface LibraryConfig {
+  /** The folder's name, if the author gives none. */
   name: string;
   description?: string;
   /** The public address, used for the sitemap and link previews. */
   url?: string;
   repository?: string;
+  links: SiteLink[];
+  docs: string;
+}
+
+/** The project's `docweave.yaml`: what the site is, but never which pages it has. */
+export interface SiteConfig extends LibraryConfig {
+  libraries: LibrarySetting[];
   logo?: string;
   favicon?: string;
   stylesheet?: string;
@@ -139,10 +147,32 @@ export interface SiteConfig {
   action?: SiteLink;
   /** A group, so that settings for single kinds of animation can join `enabled` later. */
   animations: { enabled: boolean };
-  links: SiteLink[];
   social: (SiteLink & { icon: string })[];
-  docs: string;
   out: string;
+}
+
+/** A library to include. Its folder is relative to the project. */
+export interface LibrarySetting {
+  folder: string;
+  address: string;
+  line: number;
+}
+
+/** Where the docs of a library, or of the project itself, are on disk and on the site. */
+export interface DocsPlace {
+  /** The first part of its addresses, such as `core`. Empty for the project itself. */
+  address: string;
+  /** From the project's folder. */
+  docsFolder: string;
+  /** What comes before the names of its files. Empty for the project itself. */
+  prefix: string;
+  configFile: string;
+}
+
+/** One docs folder, read and parsed, before anything is known about the site. */
+export interface SourceLibrary extends DocsPlace {
+  config: LibraryConfig;
+  docs: SourceDocs;
 }
 
 /** A plugin to load: a file that starts with `./`, or a package. */
@@ -205,22 +235,31 @@ export interface FolderSettings {
 /** Who a build is for. Internal readers get everything that public ones do. */
 export type Audience = "public" | "internal";
 
-/** One build of a project. It never mentions a page that its audience may not see. */
+/** One build of a project. It never mentions a page or library that its audience may not see. */
 export interface Site {
   config: SiteConfig;
   audience: Audience;
+  /** The project itself and then its libraries, in the author's order. */
+  libraries: Library[];
   /** Every page with an address, including unlisted and generated ones. */
   pages: Page[];
-  /** The areas of the site, shown in the header. */
-  tabs: NavTab[];
   /** The tab a page belongs to, even if the page isn't listed in it. */
   tabOf: Map<Page, NavTab>;
+}
+
+/** A part of the site with a navigation of its own. A project without libraries has only itself. */
+export interface Library extends DocsPlace {
+  config: LibraryConfig;
+  /** Its areas, shown in the header. Empty if all its pages are unlisted. */
+  tabs: NavTab[];
 }
 
 /** A page of one site, with every setting worked out. */
 export interface Page {
   /** Links in the page are relative to this file. A generated page names the file that would replace it. */
   file: string;
+  /** The address of the library it is in. Empty for the project's own pages. */
+  library: string;
   route: string;
   title: string;
   label: string;
@@ -247,7 +286,7 @@ export type NavItem = { kind: "page"; page: Page } | { kind: "folder"; folder: N
 
 /** A folder in the sidebar. */
 export interface NavFolder {
-  /** Inside the docs folder. */
+  /** Named like the files in it. */
   path: string;
   title: string;
   icon?: string;

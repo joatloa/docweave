@@ -1,4 +1,4 @@
-import type { BlockRegistry, Page, Site } from "@docweave/core";
+import type { BlockRegistry, DocsPlace, Page, Site } from "@docweave/core";
 import type { Contributions, FileUrl, SiteView } from "@docweave/plugin";
 import type { References } from "./references.js";
 
@@ -8,6 +8,8 @@ export interface SiteContext {
   /** The same site, as plugins see it. */
   siteView: SiteView;
   blocks: BlockRegistry;
+  /** Every docs folder of the project, including those that this site leaves out, so that links to them are understood. */
+  places?: readonly DocsPlace[];
   /** In the order they are listed, which is the order they fill regions in. */
   plugins: readonly { name: string; contributions: Contributions }[];
   /** Collects what the pages refer to. */

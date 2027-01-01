@@ -13,6 +13,8 @@ const SENTENCE_LENGTH = 40;
 export interface SearchEntry {
   route: string;
   page: string;
+  /** The address of its library, if it is in one. */
+  library?: string;
   id?: string;
   heading: string;
   /** Every paragraph is a line. */
@@ -175,7 +177,7 @@ async function loadSite(root: URL): Promise<Site> {
   // Each can do without the other: results without their folders, or only the titles of pages.
   const found = entries ?? manifest?.pages.map(toEntry);
   if (!found) throw new Error("Neither search.json nor manifest.json could be loaded");
-  return { root, search: await createSearch(found), paths: pathsIn(manifest) };
+  return { root, search: await createSearch(found, document.documentElement.dataset.library), paths: pathsIn(manifest) };
 }
 
 async function loadJson<T>(url: URL): Promise<T> {
@@ -185,14 +187,20 @@ async function loadJson<T>(url: URL): Promise<T> {
 }
 
 interface Manifest {
-  pages: { route: string; title: string; description?: string }[];
-  tabs: { label: string; items: ManifestItem[] }[];
+  pages: { route: string; title: string; description?: string; library?: string }[];
+  tabs: ManifestTab[];
+  libraries?: { name: string; tabs: ManifestTab[] }[];
+}
+
+interface ManifestTab {
+  label: string;
+  items: ManifestItem[];
 }
 
 type ManifestItem = { route: string; label: string } | { title: string; items: ManifestItem[] };
 
-function toEntry({ route, title, description = "" }: Manifest["pages"][number]): SearchEntry {
-  return { route, page: title, heading: "", text: description };
+function toEntry({ route, title, library, description = "" }: Manifest["pages"][number]): SearchEntry {
+  return { route, page: title, ...(library !== undefined && { library }), heading: "", text: description };
 }
 
 function pathsIn(manifest: Manifest | undefined): Map<string, string[]> {
@@ -203,11 +211,15 @@ function pathsIn(manifest: Manifest | undefined): Map<string, string[]> {
       else paths.set(item.route, path);
     }
   }
-  for (const { label, items } of manifest?.tabs ?? []) {
-    // A tab with a single page has that page's name, which the result shows already.
-    const isPage = items.length === 1 && !("items" in items[0]!);
-    add(items, isPage ? [] : [label]);
+  function addTabs(tabs: ManifestTab[], path: string[]): void {
+    for (const { label, items } of tabs) {
+      // A tab with a single page has that page's name, which the result shows already.
+      const isPage = items.length === 1 && !("items" in items[0]!);
+      add(items, isPage ? path : [...path, label]);
+    }
   }
+  addTabs(manifest?.tabs ?? [], []);
+  for (const { name, tabs } of manifest?.libraries ?? []) addTabs(tabs, [name]);
   return paths;
 }
 
@@ -284,8 +296,12 @@ function create<Tag extends keyof HTMLElementTagNameMap>(tag: Tag, className = "
 
 // ----- Finding pages
 
-/** Prepares a search. It works in small steps, so a large site doesn't freeze the page. */
-export async function createSearch(entries: readonly SearchEntry[]): Promise<Search> {
+/**
+ * Prepares a search. It works in small steps, so a large site doesn't freeze the
+ * page. `library` is the one the reader is in, if the site has several.
+ */
+export async function createSearch(entries: readonly SearchEntry[], library?: string): Promise<Search> {
+  const isHere = (group: SearchResult[]) => entries[group[0]!.id as number]!.library === library;
   const index = new MiniSearch({
     fields: ["page", "heading", "text"],
     tokenize: wordsToIndex,
@@ -302,7 +318,10 @@ export async function createSearch(entries: readonly SearchEntry[]): Promise<Sea
       const fuzzy = (word: string) => (word.length > 3 ? 0.2 : false);
       groups = groupByPage(index.search(query, { fuzzy }), entries, words);
     }
-    return { pages: groups.slice(0, MAX_PAGES).map((group) => toPage(group, entries)), pageCount: groups.length };
+    // The best ones are chosen first, so that a weak result here never hides a good one elsewhere.
+    const best = groups.slice(0, MAX_PAGES);
+    const ordered = [...best.filter(isHere), ...best.filter((group) => !isHere(group))];
+    return { pages: ordered.map((group) => toPage(group, entries)), pageCount: groups.length };
   };
 }
 

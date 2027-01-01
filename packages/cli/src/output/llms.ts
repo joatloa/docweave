@@ -10,7 +10,7 @@ import type { FinishedPage, NavigationItem, SiteView } from "@docweave/plugin";
  * It is made from the navigation, which has no private or unlisted pages.
  */
 export function createLlmsText(site: SiteView, pages: readonly FinishedPage[]): string {
-  const { name, description, url, navigation } = site;
+  const { name, description, url, navigation, libraries = [] } = site;
   const pageByRoute = new Map(pages.map((page) => [page.route, page]));
   // Sections with the same title are one section, and empty ones are left out.
   const sections = new Map<string, string[]>();
@@ -27,6 +27,10 @@ export function createLlmsText(site: SiteView, pages: readonly FinishedPage[]): 
     }
   }
   for (const { label, items } of navigation) addItems(items, label, true);
+  // A section has no room for a folder's library, so all pages of a library are in one.
+  for (const library of libraries) {
+    for (const { items } of library.navigation) addItems(items, library.name, false);
+  }
 
   const parts = [
     `# ${oneLine(name)}`,

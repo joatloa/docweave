@@ -2,17 +2,22 @@ import { VISIBILITIES } from "../config/page-settings.js";
 import type {
   Audience,
   Inheritable,
+  Library,
+  NavItem,
+  NavTab,
   Page,
   Problem,
   Site,
   SiteConfig,
   SourceDocs,
   SourceFolder,
+  SourceLibrary,
   SourcePage,
   Visibility,
 } from "../model.js";
+import { placeRoute } from "../routes/places.js";
 import { lastSegment, layoutFileOf, splitPath, withoutParentheses } from "../routes/routes.js";
-import { overviewPage } from "./generated-pages.js";
+import { addLibraryCards, overviewPage } from "./generated-pages.js";
 import { type Folder, arrangeFolders, buildTabs, shownItems } from "./navigation.js";
 
 export interface SiteOptions {
@@ -21,8 +26,55 @@ export interface SiteOptions {
   isPreview?: boolean;
 }
 
-/** Settles everything the author left open, and leaves out pages that this build may not contain. */
-export function buildSite(config: SiteConfig, docs: SourceDocs, options: SiteOptions, problems: Problem[]): Site {
+/**
+ * Settles everything the author left open, and leaves out pages that this build
+ * may not contain. `sources` has the project's own docs first. Every library is
+ * built by itself, so it is the same whatever it is beside.
+ */
+export function buildSite(
+  config: SiteConfig,
+  sources: readonly SourceLibrary[],
+  options: SiteOptions,
+  problems: Problem[],
+): Site {
+  const libraries: Library[] = [];
+  const pages: Page[] = [];
+  const tabOf = new Map<Page, NavTab>();
+
+  for (const { docs, ...library } of sources) {
+    const found: Problem[] = [];
+    const built = buildLibrary(docs, options, found);
+    problems.push(...found.map((problem) => ({ ...problem, file: `${library.prefix}${problem.file}` })));
+    // A library without pages for this audience isn't mentioned anywhere.
+    if (built.pages.length === 0 && library.address !== "") continue;
+
+    if (library.address !== "") placeLibrary(built, library);
+    libraries.push({ ...library, tabs: built.tabs });
+    pages.push(...built.pages);
+    for (const [page, tab] of built.tabOf) tabOf.set(page, tab);
+  }
+  if (libraries.length > 1) addLibraryCards(libraries, pages);
+
+  return {
+    // `url` is where the public site is, so an internal one must not claim it.
+    config: options.audience === "internal" ? { ...config, url: undefined } : config,
+    audience: options.audience,
+    libraries,
+    pages,
+    tabOf,
+  };
+}
+
+/** The library that a page is in, or the project itself. */
+export function libraryOf({ libraries }: Site, page: Page): Library {
+  return libraries.find(({ address }) => address === page.library) ?? libraries[0]!;
+}
+
+// ----- One docs folder
+
+type BuiltLibrary = Pick<Site, "pages" | "tabOf"> & Pick<Library, "tabs">;
+
+function buildLibrary(docs: SourceDocs, options: SiteOptions, problems: Problem[]): BuiltLibrary {
   // ----- Folders, each after the one that contains it
   const folders = new Map<string, Folder>();
   for (const source of docs.folders) {
@@ -47,13 +99,27 @@ export function buildSite(config: SiteConfig, docs: SourceDocs, options: SiteOpt
     if (!folder.hasIndex && !folder.isGroup && items.length > 0) pages.push(overviewPage(folder, items));
   }
 
-  return {
-    // `url` is where the public site is, so an internal one must not claim it.
-    config: options.audience === "internal" ? { ...config, url: undefined } : config,
-    audience: options.audience,
-    pages,
-    ...buildTabs(folders.get("")!, pages),
+  return { pages, ...buildTabs(folders.get("")!, pages) };
+}
+
+/** Moves a library to its address. Until then it is built as if it were alone. */
+function placeLibrary({ pages, tabs }: BuiltLibrary, place: Omit<SourceLibrary, "docs">): void {
+  for (const page of pages) {
+    page.library = place.address;
+    page.route = placeRoute(place, page.route);
+    page.file = `${place.prefix}${page.file}`;
+    if (page.hero) page.hero = { ...page.hero, file: `${place.prefix}${page.hero.file}` };
+  }
+  const placeItems = (items: NavItem[]): void => {
+    for (const item of items) {
+      if (item.kind === "page") continue;
+      const { folder } = item;
+      folder.path = `${place.prefix}${folder.path}`;
+      if (folder.route !== undefined) folder.route = placeRoute(place, folder.route);
+      placeItems(folder.items);
+    }
   };
+  for (const { items } of tabs) placeItems(items);
 }
 
 /** The only rule for which pages a build contains. */
@@ -98,6 +164,7 @@ function settlePage({ file, route, source, settings, contents }: SourcePage, fol
 
   return {
     file,
+    library: "",
     route,
     title,
     label: settings.label ?? defaultLabel,

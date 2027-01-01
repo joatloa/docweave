@@ -7,8 +7,8 @@ import type { Problem } from "@docweave/core";
  */
 export class References {
   readonly links = new Map<string, { file: string; route: string; anchor: string | undefined }>();
-  /** Files in the docs folder. */
-  readonly assets = new Map<string, { file: string; path: string }>();
+  /** Files in docs folders: the one each link is in, the one it leads to, and where that goes. */
+  readonly assets = new Map<string, { file: string; source: string; path: string }>();
   readonly missingIcons = new Map<string, Problem>();
   /** What went wrong in the code of plugins. */
   readonly failures: Problem[] = [];
@@ -17,8 +17,8 @@ export class References {
     this.links.set([file, route, anchor].join("\n"), { file, route, anchor });
   }
 
-  addAsset(file: string, path: string): void {
-    this.assets.set(`${file}\n${path}`, { file, path });
+  addAsset(file: string, source: string, path: string): void {
+    this.assets.set(`${file}\n${source}`, { file, source, path });
   }
 
   addMissingIcon(file: string, name: string): void {

@@ -1,4 +1,4 @@
-import { NOT_FOUND_ROUTE, type RenderedPage, encodePath, markdownFile, pageUrl } from "@docweave/core";
+import { NOT_FOUND_ROUTE, type RenderedPage, encodePath, libraryOf, markdownFile, pageUrl } from "@docweave/core";
 import { type Html, html, raw } from "@docweave/plugin";
 import type { RenderContext } from "../drawing/context.js";
 import { isEmpty, joinLines } from "../drawing/html.js";
@@ -43,7 +43,7 @@ export function renderDocument(context: RenderContext, rendered: RenderedPage): 
   const head = renderHead(context, rendered, isNotFound);
 
   return html`<!doctype html>
-<html lang="en"${isNotFound && html` data-not-found`}${!site.config.animations.enabled && html` data-animations="off"`}>
+<html lang="en"${page.library !== "" && html` data-library="${page.library}"`}${isNotFound && html` data-not-found`}${!site.config.animations.enabled && html` data-animations="off"`}>
 <head>
 ${head}
 </head>
@@ -58,9 +58,11 @@ function renderHead(context: RenderContext, rendered: RenderedPage, isNotFound: 
   const { site, page, root } = context;
   const { config } = site;
 
-  const isHome = page.route === "/";
-  const title = isHome || page.title === config.name ? config.name : `${page.title} · ${config.name}`;
-  const description = page.description ?? (isHome ? config.description : undefined);
+  const library = libraryOf(site, page);
+  const { name } = library.config;
+  const isHome = page.route === `/${library.address}`;
+  const title = isHome || page.title === name ? name : `${page.title} · ${name}`;
+  const description = page.description ?? (isHome ? library.config.description : undefined);
   const url = config.url === undefined || isNotFound ? undefined : pageUrl(config.url, page.route);
   const isHidden = site.audience === "internal" || page.visibility !== "public" || !page.isListed;
   const stylesheet = (href: string) => html`<link rel="stylesheet" href="${href}">`;

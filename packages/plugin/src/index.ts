@@ -22,5 +22,5 @@ export type {
 } from "./hooks.js";
 
 // ----- What it works with
-export type { Example, FileUrl, NavigationItem, PageHelpers, PageView, SiteView } from "./context.js";
+export type { Example, FileUrl, LibraryView, Navigation, NavigationItem, PageHelpers, PageView, SiteView } from "./context.js";
 export { type Html, type HtmlValue, html, isHtml, raw } from "./html.js";

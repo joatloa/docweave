@@ -13,7 +13,9 @@ test("the example in model.ts is true", async () => {
   const file = "guides/install.md";
   expect(comment).toContain(`docs/${file}`);
   const docs = parseDocs(planRoutes([file], []), new Map([[file, source]]), createBlockRegistry(builtInBlocks, [], []), []);
-  const site = buildSite(parseConfig("", "folder", []), docs, { audience: "public" }, []);
+  const config = parseConfig("", "folder", []);
+  const project = { address: "", docsFolder: "docs", prefix: "", configFile: "docweave.yaml", config, docs };
+  const site = buildSite(config, [project], { audience: "public" }, []);
 
   const contents = [
     { kind: "markdown", source: "Run this **first**.", line: 4 },
@@ -29,6 +31,7 @@ test("the example in model.ts is true", async () => {
   expect(site.pages[0]).toEqual({
     file,
     route: "/guides/install",
+    library: "",
     title: "Install",
     label: "Install",
     template: "doc",

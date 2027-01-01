@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { type Problem, type SiteConfig, createBlockRegistry, parseConfig as config } from "@docweave/core";
+import { type Problem, type SiteConfig, createBlockRegistry, parseConfig as config, parseLibraryConfig } from "@docweave/core";
 import { builtInBlocks } from "@docweave/renderer";
 import { parseLayout as layout } from "../src/config/layout.js";
 import { parsePage as page } from "../src/content/page.js";
@@ -73,7 +73,7 @@ test.each([
 });
 
 test("every site setting is optional", () => {
-  expect(parseConfig("")).toEqual({ config: { name: "folder", theme: {}, plugins: [], animations: { enabled: true }, links: [], social: [], docs: "docs", out: "dist" }, problems: [] });
+  expect(parseConfig("")).toEqual({ config: { name: "folder", libraries: [], theme: {}, plugins: [], animations: { enabled: true }, links: [], social: [], docs: "docs", out: "dist" }, problems: [] });
   expect(parseConfig("social: [{ icon: discord, href: https://d.example }]").config.social).toEqual([
     { icon: "discord", href: "https://d.example", label: "Discord" },
   ]);
@@ -92,4 +92,26 @@ test("theme settings become the documented CSS properties", () => {
     "--dw-size-corners": "0",
     "--dw-size-content": "48rem",
   });
+});
+
+test("libraries are folders, whose names are their addresses", () => {
+  const { problems, libraries } = (() => {
+    const found: Problem[] = [];
+    const yaml = "libraries:\n  - ./packages/core/\n  - { folder: packages/acme-net, address: net }\n  - other/Core\n  - .\n  - { address: x }\n  - { folder: a/b, address: a/b }\n  - _hidden";
+    return { libraries: config(yaml, "folder", found).libraries, problems: found };
+  })();
+  expect(libraries).toEqual([
+    { folder: "packages/core", address: "core", line: 2 },
+    { folder: "packages/acme-net", address: "net", line: 3 },
+  ]);
+  expect(problems.map(({ line }) => line)).toEqual([4, 5, 6, 7, 8]);
+});
+
+test("a library's file can't change the whole site", () => {
+  const found: Problem[] = [];
+  expect(parseLibraryConfig("name: Core\ntheme: {}\nlibraries: [a]", "core/docweave.yaml", "x", found).name).toBe("Core");
+  expect(found.map(({ file, line, message }) => `${file}:${line}: ${message}`)).toEqual([
+    `core/docweave.yaml:2: "theme" applies to the whole site, so it goes in the project's docweave.yaml`,
+    "core/docweave.yaml:3: A library can't have libraries of its own. List them in the project's docweave.yaml",
+  ]);
 });

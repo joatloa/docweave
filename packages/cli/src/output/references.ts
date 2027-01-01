@@ -1,5 +1,4 @@
-import { join } from "node:path";
-import type { Problem } from "@docweave/core";
+import { type Problem, type Site, locateFile, placeFile } from "@docweave/core";
 import type { References } from "@docweave/renderer";
 import type { Project } from "../project.js";
 import type { DrawnPage } from "./pages.js";
@@ -27,22 +26,31 @@ export function addReferencedFiles(
   project: Project,
   problems: Problem[],
 ): void {
-  for (const { file, path } of references.assets.values()) {
-    if (project.files.has(path)) {
-      files.set(path, { copyFrom: join(project.docsFolder, path) });
+  const sources = new Map<string, string>();
+  for (const { file, source, path } of references.assets.values()) {
+    const copyFrom = project.files.get(source);
+    const other = sources.get(path);
+    if (copyFrom === undefined) {
+      const isOutside = source.startsWith("../");
+      problems.push({ file, message: `${isOutside ? "Link to a file outside the docs folder" : "Missing file"}: ${source}` });
+    } else if (other !== undefined && other !== source) {
+      problems.push({ file: source, message: `"${other}" and "${source}" share the address /${path}` });
     } else {
-      const isOutside = path.startsWith("../");
-      problems.push({ file, message: `${isOutside ? "Link to a file outside the docs folder" : "Missing file"}: ${path}` });
+      sources.set(path, source);
+      files.set(path, { copyFrom });
     }
   }
 }
 
-/** Publishes everything in `_public` at the top of the site. */
-export function addPublicFiles(files: OutputFiles, project: Project, problems: Problem[]): void {
-  for (const file of project.files) {
-    if (!file.startsWith("_public/")) continue;
-    const path = file.slice("_public/".length);
+/** Publishes everything in `_public` at the top of the site, or of the library it is in. */
+export function addPublicFiles(files: OutputFiles, site: Site, project: Project, problems: Problem[]): void {
+  for (const [file, copyFrom] of project.files) {
+    const { place, inside } = locateFile(file, project.libraries);
+    // A library that isn't in the site has nothing to publish.
+    const isIncluded = site.libraries.some(({ address }) => address === place.address);
+    if (!isIncluded || !inside.startsWith("_public/")) continue;
+    const path = placeFile(place, inside.slice("_public/".length));
     if (files.has(path)) problems.push({ file, message: `Docweave already creates ${path}` });
-    else files.set(path, { copyFrom: join(project.docsFolder, file) });
+    else files.set(path, { copyFrom });
   }
 }

@@ -13,16 +13,19 @@ export function printProblems(problems: readonly Problem[]): number {
 }
 
 /** Advice that doesn't stop a build. */
-export function warningsFor({ docs: { pages } }: Project): string[] {
+export function warningsFor({ libraries }: Project): string[] {
   const warnings: string[] = [];
-  if (pages.length > 0 && !pages.some(({ route }) => route === "/")) {
-    warnings.push("There is no index.md, so the homepage is a generated list of pages");
+  const pages = libraries.flatMap(({ prefix, docs }) => docs.pages.map(({ file, route }) => ({ file: `${prefix}${file}`, route, depth: file.split("/").length - 1 })));
+  for (const { prefix, docs } of libraries) {
+    if (docs.pages.length > 0 && !docs.pages.some(({ route }) => route === "/")) {
+      warnings.push(`There is no ${prefix}index.md, so the homepage is a generated list of pages`);
+    }
   }
-  for (const { file, route } of pages) {
+  for (const { file, route, depth } of pages) {
     if (/[\sA-Z]/.test(route)) {
       warnings.push(`${file} has spaces or capitals in its address. Lowercase with hyphens is easier to share`);
     }
-    if (file.split("/").length > 5) {
+    if (depth > 4) {
       warnings.push(`${file} is more than four folders deep, which is hard to find in a sidebar`);
     }
   }

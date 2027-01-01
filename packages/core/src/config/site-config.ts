@@ -1,15 +1,16 @@
-import type { PluginSetting, Problem, SiteConfig, SiteLink } from "../model.js";
+import type { LibraryConfig, LibrarySetting, PluginSetting, Problem, SiteConfig, SiteLink } from "../model.js";
+import { normalizePath } from "../routes/places.js";
 import { Settings } from "./settings.js";
 import { readTheme } from "./theme.js";
 import { cleanSource, isRecord, parseYaml } from "./yaml.js";
 
 const FILE = "docweave.yaml";
 
-const KEYS = [
-  "name",
-  "description",
-  "url",
-  "repository",
+/** What a library can say about itself. */
+const LIBRARY_KEYS = ["name", "description", "url", "repository", "links", "docs"];
+
+/** What is the same in the whole site. */
+const PROJECT_KEYS = [
   "logo",
   "favicon",
   "stylesheet",
@@ -17,10 +18,9 @@ const KEYS = [
   "plugins",
   "animations",
   "action",
-  "links",
   "social",
-  "docs",
   "out",
+  "libraries",
 ];
 
 const HINTS = {
@@ -32,15 +32,12 @@ const HINTS = {
 /** Parses `docweave.yaml`. Every setting is optional, and so is the file: its source can be empty. */
 export function parseConfig(source: string, defaultName: string, problems: Problem[]): SiteConfig {
   const yaml = parseYaml(cleanSource(source), FILE, problems);
-  const settings = Settings.open(yaml, FILE, KEYS, HINTS, problems);
-  const url = readSiteUrl(settings);
+  const settings = Settings.open(yaml, FILE, [...LIBRARY_KEYS, ...PROJECT_KEYS], HINTS, problems);
   const animations = settings.group("animations", ["enabled"]);
 
   return {
-    name: settings.text("name") ?? defaultName,
-    description: settings.text("description"),
-    url,
-    repository: settings.url("repository"),
+    ...readLibrary(settings, defaultName),
+    libraries: readLibraries(settings),
     logo: settings.url("logo"),
     favicon: settings.url("favicon"),
     stylesheet: settings.url("stylesheet"),
@@ -50,11 +47,57 @@ export function parseConfig(source: string, defaultName: string, problems: Probl
     }),
     plugins: settings.list("plugins", readPlugin),
     animations: { enabled: animations?.flag("enabled") ?? true },
-    links: settings.list("links", (items, index) => items.link(index)),
     social: settings.list("social", readSocialLink),
-    docs: settings.text("docs") ?? "docs",
     out: settings.text("out") ?? "dist",
   };
+}
+
+/** Parses the `docweave.yaml` of a library. It is optional too. `file` is its name in messages. */
+export function parseLibraryConfig(source: string, file: string, defaultName: string, problems: Problem[]): LibraryConfig {
+  const hints = Object.fromEntries(
+    PROJECT_KEYS.map((key) => [key, `"${key}" applies to the whole site, so it goes in the project's docweave.yaml`]),
+  );
+  hints.libraries = "A library can't have libraries of its own. List them in the project's docweave.yaml";
+  const yaml = parseYaml(cleanSource(source), file, problems);
+  return readLibrary(Settings.open(yaml, file, LIBRARY_KEYS, hints, problems), defaultName);
+}
+
+function readLibrary(settings: Settings, defaultName: string): LibraryConfig {
+  return {
+    name: settings.text("name") ?? defaultName,
+    description: settings.text("description"),
+    url: readSiteUrl(settings),
+    repository: settings.url("repository"),
+    links: settings.list("links", (items, index) => items.link(index)),
+    docs: settings.text("docs") ?? "docs",
+  };
+}
+
+function readLibraries(settings: Settings): LibrarySetting[] {
+  const taken = new Set<string>();
+  return settings.list("libraries", (items, index) => {
+    const item = items.value(index);
+    const group = isRecord(item) ? items.group(index, ["folder", "address"]) : undefined;
+    const written = group ? group.value("folder") : item;
+    if (typeof written !== "string" || (group && group.value("folder") === undefined)) {
+      return items.report(index, "A library is a folder, or has a `folder` and an `address`");
+    }
+
+    const folder = normalizePath(written);
+    if (folder === "" || /^[/\\]|^[a-z]:/i.test(written)) {
+      return items.report(index, `"${written}" must be a folder below or beside the project, relative to docweave.yaml`);
+    }
+    const address = group?.text("address") ?? folder.slice(folder.lastIndexOf("/") + 1);
+    // The same rules as for the name of a folder in docs.
+    if (!/^[^\s/\\._[(@#?%][^\s/\\#?%]*$/.test(address) || address === "index") {
+      return items.report(index, `"${address}" can't be an address. Set "address" to a name such as "core"`);
+    }
+    if (taken.has(address.toLowerCase())) {
+      return items.report(index, `Two libraries have the address "${address}". Give one of them another "address"`);
+    }
+    taken.add(address.toLowerCase());
+    return { folder, address, line: items.lineOf(index) };
+  });
 }
 
 function readSiteUrl(settings: Settings): string | undefined {

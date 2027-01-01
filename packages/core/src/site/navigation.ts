@@ -1,4 +1,4 @@
-import type { FolderSettings, Inheritable, NavFolder, NavItem, NavTab, Page, Problem, Site } from "../model.js";
+import type { FolderSettings, Inheritable, Library, NavFolder, NavItem, NavTab, Page, Problem, Site } from "../model.js";
 import { lastSegment, splitPath, withoutParentheses } from "../routes/routes.js";
 
 /** A folder while its site is being built. */
@@ -100,7 +100,7 @@ function compareNames(a: string, b: string): number {
 // ----- Tabs
 
 /** The homepage and anything with `tab: true` get a tab each. The rest share one. */
-export function buildTabs(root: Folder, pages: Page[]): Pick<Site, "tabs" | "tabOf"> {
+export function buildTabs(root: Folder, pages: Page[]): Pick<Library, "tabs"> & Pick<Site, "tabOf"> {
   const home: NavTab = {
     label: root.index?.label ?? "Home",
     items: root.index ? [{ kind: "page", page: root.index }] : [],

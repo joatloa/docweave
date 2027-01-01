@@ -73,3 +73,15 @@ test("an excerpt shows where the most words are together, from one paragraph", (
   const sentence = "A sentence that explains the section to its readers.";
   expect(show(createExcerpt(`Value Result\n${sentence}`, words))).toBe(sentence);
 });
+
+test("results from the reader's library come first", async () => {
+  const entries = [
+    { ...entry("/core/a", "Retries", "", "Retries here."), library: "core" },
+    { ...entry("/net/a", "Networking", "", "It mentions retries once."), library: "net" },
+    entry("/a", "Choosing", "", "It mentions retries too."),
+  ];
+  const routes = async (library?: string) => (await createSearch(entries, library))("retries").pages.map(({ route }) => route);
+  expect((await routes("net"))[0]).toBe("/net/a");
+  expect((await routes())[0]).toBe("/a");
+  expect(await routes("net")).toHaveLength(3);
+});

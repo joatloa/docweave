@@ -1,4 +1,4 @@
-import { type FSWatcher, watch } from "node:fs";
+import { type FSWatcher, existsSync, watch } from "node:fs";
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
 import { dirname, resolve } from "node:path";
@@ -91,12 +91,14 @@ export async function createDevServer(root: string): Promise<DevServer> {
 
   // ----- Starting
   const site = createSiteServer((path) => files.get(path));
-  const { docsFolder } = await rebuild();
+  const { docsFolders, configFolders } = await rebuild();
   const watchers = [
-    watch(docsFolder, { recursive: true }, scheduleRebuild),
-    watch(root, (_, name) => {
-      if (name === "docweave.yaml") scheduleRebuild();
-    }),
+    ...docsFolders.filter((folder) => existsSync(folder)).map((folder) => watch(folder, { recursive: true }, scheduleRebuild)),
+    ...configFolders.filter((folder) => existsSync(folder)).map((folder) =>
+      watch(folder, (_, name) => {
+        if (name === "docweave.yaml") scheduleRebuild();
+      }),
+    ),
   ];
 
   return {

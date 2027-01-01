@@ -2,15 +2,17 @@ import type { SiteView } from "./context.js";
 
 /** A page or `layout.yaml` made by a plugin. It is treated exactly like a file in the docs folder. */
 export interface NewPage {
-  /** Inside the docs folder, such as `changelog/index.md`. */
+  /** Inside the docs folder, such as `changelog/index.md`. For a library, from the project: `packages/core/docs/changelog.md`. */
   file: string;
   source: string;
 }
 
 /** A page after it has been drawn. */
 export interface FinishedPage {
-  /** Inside the docs folder. */
+  /** Inside the docs folder. For a page of a library, from the project's folder. */
   file: string;
+  /** The address of its library, if it is in one. */
+  library?: string;
   route: string;
   title: string;
   description?: string;
@@ -29,6 +31,8 @@ export interface PageProblem {
 export interface SearchEntry {
   route: string;
   page: string;
+  /** The address of its library, if it is in one. */
+  library?: string;
   /** The heading's ID. Missing for text above the first heading. */
   id?: string;
   heading: string;

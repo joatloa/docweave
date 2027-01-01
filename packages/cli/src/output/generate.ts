@@ -24,7 +24,7 @@ export async function generateSite(project: Project, options: SiteOptions): Prom
   const files: OutputFiles = new Map();
 
   // ----- Settle what the site contains
-  const site = buildSite(project.config, project.docs, options, problems);
+  const site = buildSite(project.config, project.libraries, options, problems);
   const siteView = viewSite(site);
 
   // ----- Draw every page
@@ -34,6 +34,7 @@ export async function generateSite(project: Project, options: SiteOptions): Prom
     site,
     siteView,
     blocks,
+    places: project.libraries,
     plugins,
     references,
     highlight: await createHighlight(markdownSources(site.pages)),
@@ -44,7 +45,7 @@ export async function generateSite(project: Project, options: SiteOptions): Prom
   // ----- Check what the pages refer to
   checkReferences(references, pages, problems);
   addReferencedFiles(files, references, project, problems);
-  addPublicFiles(files, project, problems);
+  addPublicFiles(files, site, project, problems);
   await runValidate(plugins, siteView, finished, problems);
 
   // ----- Add everything around the pages

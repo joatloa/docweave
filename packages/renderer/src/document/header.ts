@@ -1,4 +1,4 @@
-import { type NavTab, type SiteLink, pagesIn } from "@docweave/core";
+import { type Library, type NavTab, type SiteLink, libraryOf, pagesIn } from "@docweave/core";
 import { type Html, html } from "@docweave/plugin";
 import type { RenderContext } from "../drawing/context.js";
 import { EMPTY } from "../drawing/html.js";
@@ -14,8 +14,34 @@ export function renderBrand(context: RenderContext): Html {
   return html`<a class="dw-brand" href="${pageLink("/", context)}">${image}${name}</a>`;
 }
 
+/** Switches between the project and its libraries. It works without JavaScript. */
+export function renderLibraryMenu(context: RenderContext): Html {
+  const { site, page } = context;
+  const listed = site.libraries.filter(({ tabs }) => tabs.length > 0);
+  if (!listed.some(({ address }) => address !== "")) return EMPTY;
+
+  const current = libraryOf(site, page);
+  const links = listed.map((library) => {
+    const { name, description } = library.config;
+    const state = library.address === current.address && html` aria-current="true"`;
+    const summary = description !== undefined && html`<small>${description}</small>`;
+    return html`<li><a href="${pageLink(homeOf(library), context)}"${state}><span>${name}</span>${summary}</a></li>`;
+  });
+  const label = current.address === "" ? "Libraries" : current.config.name;
+  const summary = html`<summary aria-label="${`Library: ${label}`}">${label}${uiIcon("chevron")}</summary>`;
+  return html`<details class="dw-libraries">${summary}<ul>${links}</ul></details>`;
+}
+
+/** Its index, or its first page if the index is hidden. */
+function homeOf({ address, tabs }: Library): string {
+  const pages = tabs.flatMap(pagesIn);
+  const home = `/${address}`;
+  const isHidden = address === "" && !pages.some(({ route }) => route === home);
+  return isHidden ? pages[0]!.route : home;
+}
+
 export function renderTabs(current: NavTab | undefined, context: RenderContext): Html {
-  const links = context.site.tabs.map((tab) => {
+  const links = libraryOf(context.site, context.page).tabs.map((tab) => {
     const state = tab === current && html` aria-current="true"`;
     return html`<a href="${pageLink(pagesIn(tab)[0]!.route, context)}"${state}>${tab.label}</a>`;
   });
@@ -24,7 +50,8 @@ export function renderTabs(current: NavTab | undefined, context: RenderContext):
 
 /** Social links, the repository, and the light and dark button. */
 export function renderControls(context: RenderContext): Html {
-  const { social, repository } = context.site.config;
+  const { social } = context.site.config;
+  const repository = libraryOf(context.site, context.page).config.repository ?? context.site.config.repository;
 
   const links = social.map(({ href, label, icon }) => {
     const svg = drawIcon(icon.includes(":") ? icon : `brand:${icon}`, context, CONFIG_FILE);
@@ -41,9 +68,11 @@ export function renderControls(context: RenderContext): Html {
 }
 
 export function renderSiteLinks(context: RenderContext): Html {
-  const { links } = context.site.config;
-  if (links.length === 0) return EMPTY;
-  return html`<div class="dw-links">${links.map((link) => renderLink(link, CONFIG_FILE, context))}</div>`;
+  const library = libraryOf(context.site, context.page);
+  // A library without links of its own shows the project's.
+  const { config, configFile } = library.config.links.length > 0 ? library : context.site.libraries[0]!;
+  if (config.links.length === 0) return EMPTY;
+  return html`<div class="dw-links">${config.links.map((link) => renderLink(link, configFile, context))}</div>`;
 }
 
 export function renderLink({ label, href }: SiteLink, fromFile: string, context: RenderContext, className?: string): Html {

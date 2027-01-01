@@ -17,7 +17,10 @@ const PREVIEW: SiteOptions = { audience: "public", isPreview: true };
 function site(files: Record<string, string>, options = PREVIEW, config = "name: Site") {
   const problems: Problem[] = [];
   const docs = parseDocs(planRoutes(Object.keys(files), []), new Map(Object.entries(files)), new Map(), []);
-  return { ...buildSite(parseConfig(config, "folder", []), docs, options, problems), problems };
+  const settings = parseConfig(config, "folder", []);
+  const project = { address: "", docsFolder: "docs", prefix: "", configFile: "docweave.yaml", config: settings, docs };
+  const result = buildSite(settings, [project], options, problems);
+  return { ...result, tabs: result.libraries[0]!.tabs, problems };
 }
 const manifest = (result: ReturnType<typeof site>) => createManifest(viewSite(result));
 const outline = (items: NavItem[]): unknown[] =>

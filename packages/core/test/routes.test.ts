@@ -69,9 +69,31 @@ test.each([
   ["..", { kind: "page", route: "/" }],
   ["/v1.2", { kind: "page", route: "/v1.2" }],
   ["#here", { kind: "page", route: "/guides/start", anchor: "here" }],
-  ["./_images/a%20b.png", { kind: "asset", path: "guides/_images/a b.png" }],
-  ["../../README.md", { kind: "asset", path: "../README.md" }],
+  ["./_images/a%20b.png", { kind: "asset", file: "guides/_images/a b.png", path: "guides/_images/a b.png" }],
+  ["../../README.md", { kind: "asset", file: "../README.md", path: "../README.md" }],
   ["https://example.com/a.md", { kind: "external", url: "https://example.com/a.md" }],
 ])("resolves the link %s", (href, target) => {
   expect(resolveLink(href, "guides/start.md")).toEqual(target);
+});
+
+const place = (address: string, folder: string) => ({ address, docsFolder: `${folder}/docs`, prefix: `${folder}/docs/`, configFile: `${folder}/docweave.yaml` });
+const PLACES = [{ address: "", docsFolder: "./docs", prefix: "", configFile: "docweave.yaml" }, place("core", "packages/core"), place("net", "../networking")];
+
+test.each([
+  // From a library, to itself
+  ["packages/core/docs/guides/a.md", "./b.md#x", { kind: "page", route: "/core/guides/b", anchor: "x" }],
+  ["packages/core/docs/guides/a.md", "/install", { kind: "page", route: "/core/install" }],
+  ["packages/core/docs/guides/a.md", "../index.md", { kind: "page", route: "/core" }],
+  ["packages/core/docs/guides/a.md", "#here", { kind: "page", route: "/core/guides/a", anchor: "here" }],
+  ["packages/core/docs/guides/a.md", "../_logo.svg", { kind: "asset", file: "packages/core/docs/_logo.svg", path: "core/_logo.svg" }],
+  ["packages/core/docweave.yaml", "changelog.md", { kind: "page", route: "/core/changelog" }],
+  // Between docs folders
+  ["packages/core/docs/guides/a.md", "../../../../docs/choosing.md", { kind: "page", route: "/choosing" }],
+  ["packages/core/docs/a.md", "../../../../networking/docs/retries.md", { kind: "page", route: "/net/retries" }],
+  ["index.md", "../packages/core/docs/", { kind: "page", route: "/core" }],
+  ["index.md", "../packages/core/docs/_a.png", { kind: "asset", file: "packages/core/docs/_a.png", path: "core/_a.png" }],
+  // To no docs folder
+  ["packages/core/docs/a.md", "../README.md", { kind: "asset", file: "../README.md", path: "../README.md" }],
+])("with libraries, %s links to %s", (from, href, target) => {
+  expect(resolveLink(href, from, PLACES)).toEqual(target);
 });

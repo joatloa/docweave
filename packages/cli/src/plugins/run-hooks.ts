@@ -1,4 +1,4 @@
-import { type Problem, type SiteConfig, fileToRoute, viewSettings } from "@docweave/core";
+import { type DocsPlace, type Problem, type SiteConfig, fileToRoute, locateFile, viewSettings } from "@docweave/core";
 import type { BuildResult, FinishedPage, Hooks, NewFile, NewPage, SearchEntry, SiteView } from "@docweave/plugin";
 import type { ActivePlugin } from "./extensions.js";
 
@@ -10,14 +10,15 @@ type Plugins = readonly ActivePlugin[];
 export async function runPages(
   plugins: Plugins,
   config: SiteConfig,
-  existing: ReadonlySet<string>,
+  places: readonly DocsPlace[],
+  existing: ReadonlyMap<string, string>,
   problems: Problem[],
 ): Promise<Map<string, string>> {
   const added = new Map<string, string>();
   await forEachPlugin(plugins, "pages", problems, async (hook, report) => {
     const pages: readonly NewPage[] = expectList(await hook({ site: viewSettings(config) }));
     for (const { file, source } of pages) {
-      if (!isPageOrLayout(file)) report(`"${file}" is not the path of a page or layout.yaml`);
+      if (!isPageOrLayout(file, places)) report(`"${file}" is not the path of a page or layout.yaml`);
       else if (typeof source !== "string") report(`"${file}" has no "source" text`);
       else if (existing.has(file) || added.has(file)) report(`"${file}" already exists`);
       else added.set(file, source);
@@ -119,8 +120,10 @@ function newFileMistake({ path, contents }: NewFile): string | undefined {
   return undefined;
 }
 
-function isPageOrLayout(file: unknown): boolean {
-  return isInside(file) && (fileToRoute(file) !== undefined || /(^|\/)layout\.yaml$/.test(file));
+function isPageOrLayout(file: unknown, places: readonly DocsPlace[]): boolean {
+  if (!isInside(file)) return false;
+  const { inside } = locateFile(file, places);
+  return fileToRoute(inside) !== undefined || /(^|\/)layout\.yaml$/.test(inside);
 }
 
 /** Whether a path stays inside the folder it is meant for. */

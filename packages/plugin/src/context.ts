@@ -27,9 +27,25 @@ export interface SiteView {
   description?: string;
   url?: string;
   repository?: string;
-  pages: readonly { route: string; title: string; description?: string }[];
-  navigation: readonly { label: string; items: NavigationItem[] }[];
+  /** `library` is the address of the library a page is in, if it is in one. */
+  pages: readonly { route: string; title: string; description?: string; library?: string }[];
+  /** The project's own pages. Those of a library are in its own navigation. */
+  navigation: Navigation;
+  /** Missing if the project has no libraries. */
+  libraries?: readonly LibraryView[];
 }
+
+/** A library with its own part of the site. */
+export interface LibraryView {
+  name: string;
+  description?: string;
+  repository?: string;
+  /** The first part of its addresses: `core` for pages at `/core`. */
+  address: string;
+  navigation: Navigation;
+}
+
+export type Navigation = readonly { label: string; items: NavigationItem[] }[];
 
 export type NavigationItem =
   | { route: string; label: string; icon?: string }

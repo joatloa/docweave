@@ -27,8 +27,8 @@ async function writeOutputFile(target: string, file: OutputFile): Promise<void> 
 }
 
 /** Clears the last build. Refuses to touch a folder that Docweave didn't make. */
-async function emptyOutput(out: string, { root, docsFolder }: Project): Promise<void> {
-  if (contains(out, root) || contains(out, docsFolder) || contains(docsFolder, out)) {
+async function emptyOutput(out: string, { root, docsFolders }: Project): Promise<void> {
+  if (contains(out, root) || docsFolders.some((docs) => contains(out, docs) || contains(docs, out))) {
     throw new Error(
       `The site can't be written to ${out}, because that folder holds source files or is inside the docs folder`,
     );

@@ -1,12 +1,18 @@
 import { readFile, readdir } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import {
+  type DocsPlace,
+  type LibraryConfig,
   type Problem,
   type RoutePlan,
   type SiteConfig,
-  type SourceDocs,
+  type SourceLibrary,
+  checkLibraryAddresses,
+  locateFile,
+  normalizePath,
   parseConfig,
   parseDocs,
+  parseLibraryConfig,
   planRoutes,
 } from "@docweave/core";
 import { type Extensions, startPlugins } from "./plugins/extensions.js";
@@ -19,11 +25,14 @@ export interface Project {
   root: string;
   config: SiteConfig;
   extensions: Extensions;
-  /** The full path of the docs folder. */
-  docsFolder: string;
-  /** Every file in the docs folder, relative to it, using `/` on every platform. */
-  files: ReadonlySet<string>;
-  docs: SourceDocs;
+  /** The project's own docs, and then those of its libraries. */
+  libraries: SourceLibrary[];
+  /** The full path of every docs folder. */
+  docsFolders: string[];
+  /** The full path of every folder that can have a `docweave.yaml`. */
+  configFolders: string[];
+  /** The full path of every file in the docs folders, by its name in the project. */
+  files: ReadonlyMap<string, string>;
   problems: Problem[];
 }
 
@@ -34,6 +43,8 @@ export interface LoadOptions {
   revision?: number;
 }
 
+type Place = DocsPlace & { config: LibraryConfig };
+
 export async function loadProject(folder: string, { plugins = [], revision = 0 }: LoadOptions = {}): Promise<Project> {
   const root = resolve(folder);
   const problems: Problem[] = [];
@@ -42,22 +53,73 @@ export async function loadProject(folder: string, { plugins = [], revision = 0 }
   const config = parseConfig(await readConfig(root), basename(root), problems);
   const loaded = [...plugins, ...(await loadPlugins(root, config.plugins, revision, problems))];
   const extensions = await startPlugins(loaded, config.theme, problems);
+  const places = await findPlaces(root, config, problems);
 
   // ----- Files, on disk and from plugins. After this they are treated alike
-  const docsFolder = resolve(root, config.docs);
-  const files = await listFiles(docsFolder);
-  const added = await runPages(extensions.plugins, config, files, problems);
+  const files = new Map<string, string>();
+  for (const { prefix, docsFolder, address } of places) {
+    const path = resolve(root, docsFolder);
+    const names = await listFiles(path);
+    // With libraries, the project needs no docs of its own.
+    if (!names && address === "" && places.length === 1) throw new Error(`There is no docs folder at ${path}`);
+    if (!names && address !== "") problems.push({ file: docsFolder, message: "There is no docs folder here" });
+    for (const name of names ?? []) files.set(`${prefix}${name}`, join(path, name));
+  }
+  const added = await runPages(extensions.plugins, config, places, files, problems);
 
-  const plan = planRoutes([...files, ...added.keys()], problems);
-  if (plan.pages.length === 0) {
-    problems.push({ file: config.docs, message: "There are no pages here. Start with index.md" });
+  // ----- Contents, one docs folder at a time
+  const filesIn = new Map<string, string[]>(places.map(({ prefix }) => [prefix, []]));
+  for (const file of [...files.keys(), ...added.keys()]) {
+    const { place, inside } = locateFile(file, places);
+    filesIn.get(place.prefix)!.push(inside);
   }
 
-  // ----- Contents
-  const sources = await readSources(plan, docsFolder, added);
-  const docs = parseDocs(plan, sources, extensions.blocks, problems);
+  const libraries: SourceLibrary[] = [];
+  for (const place of places) {
+    const { prefix, address, docsFolder } = place;
+    // Their names are only completed in messages, so each folder is read as if it were alone.
+    const found: Problem[] = [];
+    const plan = planRoutes(filesIn.get(prefix)!, found);
+    if (address === "") checkLibraryAddresses(plan, places.slice(1), found);
 
-  return { root, config, extensions, docsFolder, files, docs, problems };
+    const read = async (name: string) => added.get(`${prefix}${name}`) ?? (await readFile(files.get(`${prefix}${name}`)!, "utf8"));
+    const docs = parseDocs(plan, await readSources(plan, read), extensions.blocks, found);
+    problems.push(...found.map((problem) => ({ ...problem, file: `${prefix}${problem.file}` })));
+
+    const isOptional = address === "" && places.length > 1;
+    if (plan.pages.length === 0 && !isOptional) {
+      problems.push({ file: docsFolder, message: "There are no pages here. Start with index.md" });
+    }
+    libraries.push({ ...place, docs });
+  }
+
+  const docsFolders = places.map(({ docsFolder }) => resolve(root, docsFolder));
+  const configFolders = [root, ...config.libraries.map(({ folder }) => resolve(root, folder))];
+  return { root, config, extensions, libraries, docsFolders, configFolders, files, problems };
+}
+
+/** The project's own docs, and those of its libraries with the settings of each. */
+async function findPlaces(root: string, config: SiteConfig, problems: Problem[]): Promise<Place[]> {
+  const places: Place[] = [{ address: "", docsFolder: config.docs, prefix: "", configFile: "docweave.yaml", config }];
+
+  for (const { folder, address, line } of config.libraries) {
+    const configFile = `${folder}/docweave.yaml`;
+    const library = parseLibraryConfig(await readConfig(join(root, folder)), configFile, basename(folder), problems);
+    const docsFolder = normalizePath(`${folder}/${library.docs}`);
+
+    const other = places.find((place) => isNested(normalizePath(place.docsFolder), docsFolder));
+    if (other) {
+      const message = `The docs folders "${normalizePath(other.docsFolder)}" and "${docsFolder}" overlap. Every library needs its own`;
+      problems.push({ file: "docweave.yaml", line, message });
+      continue;
+    }
+    places.push({ address, docsFolder, prefix: `${docsFolder}/`, configFile, config: library });
+  }
+  return places;
+}
+
+function isNested(a: string, b: string): boolean {
+  return `${a}/`.startsWith(`${b}/`) || `${b}/`.startsWith(`${a}/`);
 }
 
 /** The file is optional, and so is everything in it. */
@@ -70,17 +132,13 @@ async function readConfig(root: string): Promise<string> {
   }
 }
 
-async function readSources(
-  plan: RoutePlan,
-  docsFolder: string,
-  added: ReadonlyMap<string, string>,
-): Promise<Map<string, string>> {
+async function readSources(plan: RoutePlan, read: (file: string) => Promise<string>): Promise<Map<string, string>> {
   const files = [...plan.pages.map(({ file }) => file), ...plan.layouts];
-  const read = async (file: string) => added.get(file) ?? (await readFile(join(docsFolder, file), "utf8"));
   return new Map(await Promise.all(files.map(async (file) => [file, await read(file)] as const)));
 }
 
-async function listFiles(folder: string): Promise<Set<string>> {
+/** Every file in a folder, with `/` on every platform, or undefined if there is no such folder. */
+async function listFiles(folder: string): Promise<string[] | undefined> {
   const files: string[] = [];
 
   async function walk(directory: string): Promise<void> {
@@ -98,10 +156,10 @@ async function listFiles(folder: string): Promise<Set<string>> {
   try {
     await walk("");
   } catch (error) {
-    if (isNotFound(error)) throw new Error(`There is no docs folder at ${folder}`);
+    if (isNotFound(error)) return undefined;
     throw error;
   }
-  return new Set(files.sort());
+  return files.sort();
 }
 
 function isNotFound(error: unknown): boolean {

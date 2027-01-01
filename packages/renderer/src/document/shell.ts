@@ -1,10 +1,10 @@
-import { NOT_FOUND_ROUTE, type RenderedPage, pagesIn } from "@docweave/core";
+import { NOT_FOUND_ROUTE, type RenderedPage, libraryOf, pagesIn } from "@docweave/core";
 import { type Html, html } from "@docweave/plugin";
 import type { RenderContext } from "../drawing/context.js";
 import { EMPTY, isEmpty } from "../drawing/html.js";
 import { uiIcon } from "../drawing/icons.js";
 import { renderRegion } from "../drawing/regions.js";
-import { renderBrand, renderControls, renderLink, renderSiteLinks, renderTabs } from "./header.js";
+import { renderBrand, renderControls, renderLibraryMenu, renderLink, renderSiteLinks, renderTabs } from "./header.js";
 import { renderNavigation, renderPager, renderToc } from "./navigation.js";
 import { renderNotFound } from "./not-found.js";
 
@@ -16,6 +16,7 @@ export function renderShell(context: RenderContext, rendered: RenderedPage): Htm
 
   // ----- Parts that are used more than once
   const brand = renderRegion("brand", context, renderBrand(context));
+  const libraries = renderLibraryMenu(context);
   const tabs = renderTabs(tab, context);
   const controls = renderControls(context);
   const siteLinks = renderSiteLinks(context);
@@ -29,7 +30,7 @@ export function renderShell(context: RenderContext, rendered: RenderedPage): Htm
   // ----- Header, with a menu for small screens
   const action = config.action ? renderLink(config.action, "docweave.yaml", context, "dw-header-action") : EMPTY;
   const header = html`<header class="dw-header">
-${brand}
+${isEmpty(libraries) ? brand : html`<div class="dw-brand-area">${brand}${libraries}</div>`}
 <nav class="dw-site-tabs" aria-label="Site">${tabs}</nav>
 <div class="dw-header-end">${renderRegion("header-end", context, action)}</div>
 <details class="dw-menu"><summary aria-label="Menu">${uiIcon("menu")}</summary><div>
@@ -78,7 +79,7 @@ ${renderRegion("toc", context, renderToc(rendered.headings))}</div>`;
 
 /** The introduction panel. The site's name and description fill what the author leaves out. */
 function renderHero(context: RenderContext): Html {
-  const { config } = context.site;
+  const { config } = libraryOf(context.site, context.page);
   const { title = config.name, description = config.description, announcement, actions = [], file = "layout.yaml" } =
     context.page.hero ?? {};
 

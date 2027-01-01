@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { type Page, type RenderedPage, createBlockRegistry, parseConfig, parseDocs, viewSite } from "@docweave/core";
+import { type Library, type Page, type RenderedPage, createBlockRegistry, parseConfig, parseDocs, viewSite } from "@docweave/core";
 import { References, builtInBlocks, renderPage } from "@docweave/renderer";
 
 const registry = createBlockRegistry(builtInBlocks, [], []);
@@ -10,10 +10,11 @@ async function render(source: string, file = "guides/a.md"): Promise<Omit<Render
   const route = `/${file.replace(/\.\w+$/, "")}`;
   const docs = parseDocs({ pages: [{ file, route }], folders: [], layouts: [] }, new Map([[file, source]]), registry, []);
   const { settings, contents } = docs.pages[0]!;
-  const page: Page = { file, route, title: "A", label: "A", template: "doc", visibility: "public", isGenerated: false, contents };
+  const page: Page = { file, library: "", isListed: true, route, title: "A", label: "A", template: "doc", visibility: "public", isGenerated: false, contents };
   if (settings.title !== undefined) page.title = settings.title;
 
-  const site = { config: parseConfig("name: Site", "folder", []), audience: "public" as const, pages: [page], tabs: [], tabOf: new Map() };
+  const site = { config: parseConfig("name: Site", "folder", []), audience: "public" as const, pages: [page], tabOf: new Map(), libraries: [] as Library[] };
+  site.libraries.push({ address: "", docsFolder: "docs", prefix: "", configFile: "docweave.yaml", config: site.config, tabs: [] });
   const rendered = await renderPage({
     site,
     siteView: viewSite(site),

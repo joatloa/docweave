@@ -55,7 +55,7 @@ export function searchEntries(pages: readonly DrawnPage[]): SearchEntry[] {
     .flatMap(({ page, sections }) =>
       withDescription(page, sections)
         .filter(({ id, text }) => id !== undefined || text !== "")
-        .map(({ id, heading, text }) => omitUndefined({ route: page.route, page: page.title, id, heading, text })),
+        .map(({ id, heading, text }) => omitUndefined({ route: page.route, page: page.title, library: page.library || undefined, id, heading, text })),
     );
 }
 
@@ -68,8 +68,8 @@ function withDescription({ description, template }: Page, [first, ...others]: Se
 export function finishedPages(pages: readonly DrawnPage[]): FinishedPage[] {
   return pages
     .filter(({ page }) => !page.isGenerated)
-    .map(({ page: { file, route, title, description, markdown }, sections }) => {
+    .map(({ page: { file, library, route, title, description, markdown }, sections }) => {
       const lines = sections.map(({ heading, text }) => `${heading} ${text}`.trim()).filter(Boolean);
-      return omitUndefined({ file, route, title, description, markdown, text: lines.join("\n") });
+      return omitUndefined({ file, library: library || undefined, route, title, description, markdown, text: lines.join("\n") });
     });
 }
