@@ -10,6 +10,8 @@ export interface SiteContext {
   blocks: BlockRegistry;
   /** Every docs folder of the project, including those that this site leaves out, so that links to them are understood. */
   places?: readonly DocsPlace[];
+  /** The files that an author wrote. Pages from plugins and code have none. */
+  sources?: { has(file: string): boolean };
   /** In the order they are listed, which is the order they fill regions in. */
   plugins: readonly { name: string; contributions: Contributions }[];
   /** Collects what the pages refer to. */

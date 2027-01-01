@@ -7,7 +7,7 @@ import { cleanSource, isRecord, parseYaml } from "./yaml.js";
 const FILE = "docweave.yaml";
 
 /** What a library can say about itself. */
-const LIBRARY_KEYS = ["name", "description", "url", "repository", "links", "docs", "reference"];
+const LIBRARY_KEYS = ["name", "description", "url", "repository", "edit", "links", "docs", "reference"];
 
 /** What is the same in the whole site. */
 const PROJECT_KEYS = [
@@ -66,8 +66,9 @@ function readLibrary(settings: Settings, defaultName: string): LibraryConfig {
   return {
     name: settings.text("name") ?? defaultName,
     description: settings.text("description"),
-    url: readSiteUrl(settings),
+    url: readWebAddress(settings, "url"),
     repository: settings.url("repository"),
+    edit: readWebAddress(settings, "edit"),
     links: settings.list("links", (items, index) => items.link(index)),
     docs: settings.text("docs") ?? "docs",
     reference: readReference(settings),
@@ -137,10 +138,10 @@ function readLibraries(settings: Settings): LibrarySetting[] {
   });
 }
 
-function readSiteUrl(settings: Settings): string | undefined {
-  const url = settings.url("url");
+function readWebAddress(settings: Settings, key: "url" | "edit"): string | undefined {
+  const url = settings.url(key);
   if (url === undefined || /^https?:\/\/[^/]/.test(url)) return url;
-  return settings.report("url", '"url" must start with https://');
+  return settings.report(key, `"${key}" must start with https://`);
 }
 
 function readPlugin(items: Settings, index: number): PluginSetting | undefined {

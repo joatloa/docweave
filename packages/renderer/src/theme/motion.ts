@@ -16,7 +16,7 @@ a, button, summary, .dw-card {
   transition: color var(--dw-fast), background-color var(--dw-fast), border-color var(--dw-fast), box-shadow var(--dw-fast), opacity var(--dw-fast), text-decoration-color var(--dw-fast);
 }
 .dw-announcement::after { transition: translate var(--dw-normal) var(--dw-ease); }
-.dw-icon-chevron { transition: rotate var(--dw-normal) var(--dw-ease); }
+.dw-icon-chevron, .dw-accordion summary > .dw-icon { transition: rotate var(--dw-normal) var(--dw-ease); }
 
 /* Sections that open in place */
 .dw-nav-section { transition: padding var(--dw-normal) var(--dw-ease); }

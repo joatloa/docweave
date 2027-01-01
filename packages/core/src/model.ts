@@ -130,6 +130,8 @@ export interface LibraryConfig {
   /** The public address, used for the sitemap and link previews. */
   url?: string;
   repository?: string;
+  /** Where files can be changed: an address that the path of a file is added to. */
+  edit?: string;
   links: SiteLink[];
   docs: string;
   reference?: ReferenceSetting;

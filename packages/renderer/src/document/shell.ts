@@ -5,7 +5,7 @@ import { EMPTY, isEmpty } from "../drawing/html.js";
 import { uiIcon } from "../drawing/icons.js";
 import { renderRegion } from "../drawing/regions.js";
 import { renderBrand, renderControls, renderLibraryMenu, renderLink, renderSiteLinks, renderTabs } from "./header.js";
-import { renderNavigation, renderPager, renderToc } from "./navigation.js";
+import { renderEditLink, renderNavigation, renderPager, renderToc } from "./navigation.js";
 import { renderNotFound } from "./not-found.js";
 
 /** Puts the site around a page: its header, navigation and table of contents. */
@@ -43,13 +43,14 @@ ${siteLinks}${sidebarBottom}
 
   // ----- Content
   const pager = page.template === "doc" && tab ? renderPager(pagesIn(tab), context) : EMPTY;
+  const end = page.template === "doc" ? html`${renderEditLink(context)}${pager}` : pager;
   const isNotFound = page.route === NOT_FOUND_ROUTE;
   const content = isNotFound ? renderRegion("not-found", context, renderNotFound(context)) : rendered.html;
   const footer = renderRegion("footer", context);
   const parts = [
     renderRegion("content-top", context),
     content,
-    renderRegion("content-bottom", context, pager),
+    renderRegion("content-bottom", context, end),
     !isEmpty(footer) && html`<footer>${footer}</footer>`,
   ];
   const main = html`<main id="dw-main" tabindex="-1">${parts}</main>`;

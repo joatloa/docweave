@@ -135,3 +135,21 @@ test("the output can't replace a library's docs", async () => {
   expect(output.join("\n")).toContain("holds source files");
   expect(await read("packages/core/docs/index.md")).toBe("Core home");
 });
+
+test("pages lead to the files they were written in", async () => {
+  const files = {
+    "docweave.yaml": "edit: https://code.example/edit/main/\nlibraries: [core, other]",
+    "docs/a b.md": "",
+    "docs/deep/c.md": "",
+    "core/docs/x.md": "",
+    "other/docweave.yaml": "edit: https://other.example/edit/trunk",
+    "other/docs/y.md": "",
+  };
+  expect(await build(files), output.join("\n")).toBe(0);
+  const edit = async (page: string) => /class="dw-edit"><a href="([^"]*)/.exec(await read(`dist/${page}/index.html`))?.[1];
+  expect(await edit("a b")).toBe("https://code.example/edit/main/docs/a%20b.md");
+  expect(await edit("core/x")).toBe("https://code.example/edit/main/core/docs/x.md");
+  expect(await edit("other/y")).toBe("https://other.example/edit/trunk/docs/y.md");
+  // Nobody wrote the list of pages in a folder.
+  expect(await edit("deep")).toBeUndefined();
+});

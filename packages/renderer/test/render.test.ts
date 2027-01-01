@@ -107,3 +107,27 @@ test("an example is documentation first, in Markdown and YAML", async () => {
   expect((await render(JSON.stringify({ contents: [block] }), "a.yaml")).html).toContain(html.slice(html.indexOf("<section"), html.indexOf("</section>")));
   expect((await render("<Example>\n\n```\nx\n```\n\n</Example>")).html).not.toContain("<header>");
 });
+
+test("a terminal copies its commands, and not what they print", async () => {
+  const { html, sections } = await render('<Terminal title="Install">\n\n```\n$ npm install \\\n    "lib<1>"\nadded 1 package\n$ lib\n```\n\n</Terminal>');
+  expect(html).toContain('data-text="npm install \\\n    &quot;lib&lt;1&gt;&quot;\nlib"');
+  expect(html.match(/class="dw-command"/g)).toHaveLength(3);
+  expect(html).toContain("</span>\nadded 1 package\n<span");
+  expect(sections[0]!.text).toContain("Install");
+  expect((await render("<Terminal>\n\nonly output\n\n</Terminal>")).html).not.toContain("<button");
+});
+
+test("accordions, statistics, logos and announcements", async () => {
+  const { html, sections } = await render(
+    '<Accordion><AccordionItem title="Why?" open>Because **so**.</AccordionItem><AccordionItem title="How?">Like this.</AccordionItem></Accordion>\n\n' +
+      '<Stats><Stat value="2 ms" label="to start" /></Stats>\n\n<Logos><Logo name="GitHub" icon="brand:github" href="https://github.com" /><Logo name="Acme" image="./_acme.svg" /></Logos>\n\n' +
+      '<Announcement label="New" href="./b.md" />',
+  );
+  expect(html).toMatch(/<details open><summary>Why\?.*<strong>so<\/strong>/s);
+  expect(html.match(/<details/g)).toHaveLength(2);
+  expect(html).toContain("<dt>to start</dt><dd>2 ms</dd>");
+  expect(html).toMatch(/<a href="https:\/\/github.com"><svg.*<span>GitHub<\/span><\/a>/s);
+  expect(html).toContain('<img src="../../guides/_acme.svg" alt="Acme">');
+  expect(html).toContain('<a class="dw-announcement" href="../../guides/b/">New</a>');
+  expect(sections[0]!.text).toContain("How?\nLike this.");
+});

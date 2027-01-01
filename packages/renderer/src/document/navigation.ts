@@ -1,4 +1,4 @@
-import { type Heading, type NavFolder, type NavItem, type NavTab, type Page, layoutFileOf, pagesIn } from "@docweave/core";
+import { type Heading, type NavFolder, type NavItem, type NavTab, type Page, encodePath, layoutFileOf, libraryOf, normalizePath, pagesIn } from "@docweave/core";
 import { type Html, html } from "@docweave/plugin";
 import type { RenderContext } from "../drawing/context.js";
 import { EMPTY } from "../drawing/html.js";
@@ -89,6 +89,21 @@ function contains(folder: NavFolder, page: Page): boolean {
 }
 
 // ----- Around the content
+
+/** Leads to the file of this page, where it can be changed. */
+export function renderEditLink({ site, page, sources }: RenderContext): Html {
+  if (!sources?.has(page.file)) return EMPTY;
+  const library = libraryOf(site, page);
+  const inside = page.file.slice(library.prefix.length);
+  // A library that is in another repository has an address of its own, and its paths start from its own folder.
+  const own = library.address === "" ? undefined : library.config.edit;
+  const folder = library.configFile.slice(0, -"docweave.yaml".length);
+  const path = normalizePath(`${library.docsFolder}/${inside}`);
+  const base = own ?? site.config.edit;
+  if (base === undefined || (own === undefined && path.startsWith("../"))) return EMPTY;
+  const href = `${base.replace(/\/+$/, "")}/${encodePath(own === undefined ? path : path.slice(folder.length))}`;
+  return html`<p class="dw-edit"><a href="${href}">Edit this page</a></p>`;
+}
 
 /** Links to the pages before and after this one. */
 export function renderPager(pages: Page[], context: RenderContext): Html {

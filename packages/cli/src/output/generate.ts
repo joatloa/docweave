@@ -40,6 +40,7 @@ export async function generateSite(project: Project, options: SiteOptions): Prom
     siteView,
     blocks,
     places: project.libraries,
+    sources: project.files,
     plugins,
     references,
     ...(reference && { symbols: reference }),

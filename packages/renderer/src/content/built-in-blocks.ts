@@ -1,5 +1,6 @@
 import { type BlockDefinition, defineBlock, html } from "@docweave/plugin";
 import { exampleBlock } from "./example.js";
+import { terminalBlock } from "./terminal.js";
 
 const text = { kind: "text" } as const;
 const requiredText = { kind: "text", required: true } as const;
@@ -91,6 +92,60 @@ export const builtInBlocks: readonly BlockDefinition[] = [
     render: ({ options: { label, href, variant = "primary" }, link }) =>
       html`<a class="dw-button dw-${variant}" href="${link(href)}">${label}</a>`,
   }),
-  // ----- Examples
+  // ----- Questions and details that few readers need
+  defineBlock({
+    name: "accordion",
+    children: ["accordion-item"],
+    render: ({ children }) => html`<div class="dw-accordion">${children}</div>`,
+  }),
+  defineBlock({
+    name: "accordion-item",
+    parent: "accordion",
+    options: { title: requiredText, open: { kind: "boolean" } },
+    text: ({ title }) => title,
+    render: ({ options: { title, open }, icon, children }) =>
+      html`<details${open && " open"}><summary>${title}${icon("chevron-down")}</summary><div>${children}</div></details>`,
+  }),
+  // ----- Parts of a homepage
+  defineBlock({
+    name: "stats",
+    children: ["stat"],
+    render: ({ children }) => html`<dl class="dw-stats">${children}</dl>`,
+  }),
+  defineBlock({
+    name: "stat",
+    parent: "stats",
+    children: [],
+    options: { value: requiredText, label: requiredText },
+    text: ({ value, label }) => `${value} ${label}`,
+    render: ({ options: { value, label } }) => html`<div><dt>${label}</dt><dd>${value}</dd></div>`,
+  }),
+  defineBlock({
+    name: "logos",
+    children: ["logo"],
+    render: ({ children }) => html`<ul class="dw-logos">${children}</ul>`,
+  }),
+  defineBlock({
+    name: "logo",
+    parent: "logos",
+    children: [],
+    options: { name: requiredText, icon, image: { kind: "url" }, href: { kind: "url" } },
+    validate: ({ icon, image }) => (icon !== undefined && image !== undefined ? '"logo" can have an "icon" or an "image", but not both' : undefined),
+    text: ({ name }) => name,
+    render({ options: { name, icon: iconName, image, href }, icon, link }) {
+      // An image usually has the name in it. An icon doesn't.
+      const picture = image === undefined ? html`${iconName !== undefined && icon(iconName)}<span>${name}</span>` : html`<img src="${link(image)}" alt="${name}">`;
+      return html`<li>${href === undefined ? picture : html`<a href="${link(href)}">${picture}</a>`}</li>`;
+    },
+  }),
+  defineBlock({
+    name: "announcement",
+    children: [],
+    options: { label: requiredText, href: { kind: "url", required: true } },
+    text: ({ label }) => label,
+    render: ({ options: { label, href }, link }) => html`<a class="dw-announcement" href="${link(href)}">${label}</a>`,
+  }),
+  // ----- Code and its results
+  terminalBlock,
   exampleBlock,
 ];

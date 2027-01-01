@@ -4,7 +4,8 @@ export function enableCopy(root: HTMLElement): void {
     const button = target instanceof Element ? target.closest<HTMLElement>("[data-copy]") : null;
     if (!button) return;
     try {
-      const text = button.dataset.source ? await load(button.dataset.source) : codeBeside(button);
+      const { source, text: own } = button.dataset;
+      const text = source ? await load(source) : (own ?? codeBeside(button));
       await navigator.clipboard.writeText(text);
     } catch {
       // Loading can fail and clipboard access can be refused. The button then doesn't confirm.
