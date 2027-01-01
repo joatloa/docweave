@@ -12,6 +12,7 @@ export function overviewPage(folder: Folder, items: NavItem[]): Page {
     label: "Overview",
     template: "doc",
     visibility: "public",
+    isListed: true,
     contents: [component("cards", {}, items.map(toCard))],
     isGenerated: true,
   };
@@ -37,6 +38,7 @@ export function notFoundPage(): Page {
     label: "Page not found",
     template: "page",
     visibility: "public",
+    isListed: false,
     contents: [],
     isGenerated: true,
   };

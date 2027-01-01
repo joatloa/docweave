@@ -160,7 +160,7 @@ test("plugins never see excluded pages and can't get around the rules", async ()
   const { text, has, problems } = await build(
     {
       "docs/index.md": "",
-      "docs/quiet.md": "---\nvisibility: unlisted\n---\n",
+      "docs/quiet.md": "---\nlisted: false\n---\n",
       "docs/secret/layout.yaml": "title: SECRET\ndefaults: { visibility: private }",
       "docs/secret/a.md": "SECRET",
     },
@@ -313,7 +313,7 @@ test("llms.txt lists public pages by section, and an author can replace it", asy
     "docs/guides/a.md": "---\ntitle: A [x]\ndescription: |\n  Two\n  lines\n---",
     "docs/guides/b.yaml": "contents: []",
     "docs/guides/deep/c (1).md": "",
-    "docs/quiet.md": "---\nvisibility: unlisted\n---",
+    "docs/quiet.md": "---\nlisted: false\n---",
     "docs/secret/x.md": "---\nvisibility: private\n---",
   };
   const { text, problems } = await build(files);

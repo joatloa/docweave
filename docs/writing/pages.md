@@ -29,10 +29,11 @@ A page without settings can leave out the `---` lines. For formatting text, see 
 | `icon` | An [icon](../reference/docweave-file.md#icons) for the sidebar. |
 | `template` | The page's [layout](#templates). |
 | `visibility` | [Who can see the page](#visibility). |
+| `listed` | `false` keeps it [out of navigation and search](#unlisted-pages). |
 | `tab` | `true` gives a page directly inside `docs` its own [header tab](./files-and-folders.md#tabs). |
 | `hero` | The [introduction panel](../reference/layout-file.md#introduction-panel), for this page only. |
 
-A folder can set `template`, `visibility` and `hero` for [all its pages](../reference/layout-file.md#defaults). A page's own setting wins, except that `visibility` can only get stricter.
+A folder can set `template`, `visibility`, `listed` and `hero` for [all its pages](../reference/layout-file.md#defaults). A page's own setting wins, except that `visibility` can only get stricter, and a page in an unlisted folder stays unlisted.
 
 Settings are written in YAML. Put quotes around a value that contains a colon followed by a space, or that looks like a number: `title: "Version 2: what changed"`, `title: "2.0"`.
 
@@ -55,17 +56,20 @@ Docweave shows `title` as the main heading, so start your text with a paragraph.
 | Value | Result |
 |---|---|
 | `public` | Shown everywhere. The default. |
-| `unlisted` | Has an address, but isn't in the sidebar, search or sitemap. |
 | `internal` | Only in sites built with `--internal`. |
 | `private` | Never built. |
 
 `docweave dev` shows all of them, so you can work on private pages. If a folder and a page disagree, the stricter value wins.
 
-<Callout type="warning">
-Anyone who has the address of an unlisted page can read it. Don't use `unlisted` for secrets.
-</Callout>
-
 To publish one site for users and another for your team, see [internal docs](./internal-docs.md).
+
+### Unlisted pages
+
+A page with `listed: false` has an address, but isn't in the sidebar, search or sitemap. In a folder's `defaults` it covers every page below. It works with any visibility.
+
+<Callout type="warning">
+Anyone who has the address of an unlisted page can read it. Don't use it for secrets.
+</Callout>
 
 ## Links
 

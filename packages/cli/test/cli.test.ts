@@ -62,7 +62,7 @@ test("nothing private or unused reaches the output", async () => {
     "docs/plans/_SECRET.svg": "SECRET image",
     "docs/team.md": "---\nvisibility: internal\n---\nINTERNAL",
     "docs/_drafts/SECRET.md": "SECRET draft",
-    "docs/hidden.md": "---\nvisibility: unlisted\n---\nUNLISTED",
+    "docs/hidden.md": "---\nlisted: false\n---\nUNLISTED",
   });
   expect(await run(["build", root])).toBe(0);
   const publicText = await allText("dist");

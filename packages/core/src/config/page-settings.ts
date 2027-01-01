@@ -5,9 +5,9 @@ import type { ParsedYaml } from "./yaml.js";
 const TEMPLATES: readonly Template[] = ["doc", "landing", "page"];
 
 /** From the least to the most restrictive. */
-export const VISIBILITIES: readonly Visibility[] = ["public", "unlisted", "internal", "private"];
+export const VISIBILITIES: readonly Visibility[] = ["public", "internal", "private"];
 
-export const INHERITABLE = ["template", "visibility", "hero"];
+export const INHERITABLE = ["template", "visibility", "listed", "hero"];
 
 const KEYS = ["title", "label", "description", "icon", "tab", ...INHERITABLE];
 const HINTS = { order: '"order" goes in the folder\'s layout.yaml' };
@@ -31,6 +31,7 @@ export function readInheritable(settings: Settings, file: string): Inheritable {
   return {
     template: settings.oneOf("template", TEMPLATES),
     visibility: settings.oneOf("visibility", VISIBILITIES),
+    listed: settings.flag("listed"),
     hero: hero && readHero(hero, file),
   };
 }

@@ -56,7 +56,6 @@ The first npm alpha waits until it can show a real library's API reference insid
 
 ## Open questions
 
-- **Should `unlisted` leave `visibility`** and become `listed: false`? It is [not an audience](./project-model.md#audiences), and changing it is cheap only before the first alpha.
 - **How do versions work when libraries release separately?** Building libraries alone avoids the question. A shared site needs an answer before versions are built.
 
 ## Risks

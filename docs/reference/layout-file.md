@@ -37,6 +37,7 @@ Everything under `defaults` applies to all pages below, at any depth.
 |---|---|
 | `template` | The page [template](../writing/pages.md#templates). |
 | `visibility` | Who can [see the pages](../writing/pages.md#visibility). |
+| `listed` | `false` keeps the pages [out of navigation and search](../writing/pages.md#unlisted-pages). |
 | `hero` | The [introduction panel](#introduction-panel). |
 
 ### Which value wins
@@ -53,7 +54,7 @@ docs/
     welcome.md         landing, if the page itself says so
 ```
 
-The exception is `visibility`, where the strictest value wins, so a page can't escape a private folder by accident. From the least to the most strict: `public`, `unlisted`, `internal`, `private`.
+The exception is `visibility`, where the strictest value wins, so a page can't escape a private folder by accident. From the least to the most strict: `public`, `internal`, `private`. In the same way, a page can't be listed if a folder above it has `listed: false`.
 
 ## Introduction panel
 

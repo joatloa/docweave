@@ -107,7 +107,7 @@ test("the strictest visibility wins, and excluded pages leave no trace", () => {
     "secret/layout.yaml": "title: Hush\ndefaults: { visibility: private }",
     "secret/plan.md": matter("title: Hush plan\nvisibility: public"),
     "open.md": "",
-    "quiet.md": matter("visibility: unlisted"),
+    "quiet.md": matter("listed: false"),
   };
   const result = site(files, { audience: "internal" });
   expect(result.problems).toEqual([]);
@@ -119,7 +119,7 @@ test("the strictest visibility wins, and excluded pages leave no trace", () => {
 test("visibility, audience and preview are separate", () => {
   const files = {
     "a.md": "",
-    "b.md": matter("visibility: unlisted"),
+    "b.md": matter("listed: false"),
     "c.md": matter("visibility: internal"),
     "d.md": matter("visibility: private"),
   };
@@ -132,6 +132,18 @@ test("visibility, audience and preview are separate", () => {
   expect(written({ audience: "internal" })).toEqual(["/a /b /c", undefined]);
   // A preview changes what the author sees, and not who the site is for.
   expect(written({ audience: "public", isPreview: true })).toEqual(["/a /b /c /d", "https://x.example"]);
+});
+
+test("a page can be both internal and unlisted, and can't be listed in an unlisted folder", () => {
+  const files = {
+    "team/layout.yaml": "defaults: { visibility: internal, listed: false }",
+    "team/a.md": matter("listed: true"),
+    "open.md": "",
+  };
+  expect(site(files, { audience: "public" }).pages.map(({ route }) => route).sort()).toEqual(["/", "/open"]);
+  const internal = site(files, { audience: "internal" });
+  expect(internal.pages.find(({ route }) => route === "/team/a")).toMatchObject({ visibility: "internal", isListed: false });
+  expect(internal.tabs.flatMap(pagesIn).map(({ route }) => route)).toEqual(["/open"]);
 });
 
 test("a public page may explain the library's internals", () => {
@@ -156,7 +168,7 @@ test("a folder without an index gets a generated page outside the sidebar", () =
 });
 
 test("an unlisted index is not replaced by a generated page", () => {
-  const { pages } = site({ "guides/index.md": matter("visibility: unlisted"), "guides/a.md": "" });
+  const { pages } = site({ "guides/index.md": matter("listed: false"), "guides/a.md": "" });
   expect(pages.filter(({ route }) => route === "/guides")).toHaveLength(1);
 });
 

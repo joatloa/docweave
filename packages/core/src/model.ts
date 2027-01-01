@@ -38,6 +38,7 @@
  *   label       "Install"     from the file
  *   template    "doc"         from the folders above it, or the default
  *   visibility  "public"      likewise
+ *   isListed    true          likewise
  *   contents    the same blocks
  *
  * `test/model.test.ts` runs this example. Types that only one step uses are
@@ -89,11 +90,10 @@ export type Template = "doc" | "landing" | "page";
  * how a library works inside is as `public` as any other.
  *
  * - `public`: everyone.
- * - `unlisted`: everyone who has the address. It isn't in navigation or search.
  * - `internal`: the project's own maintainers, on a site built for them.
  * - `private`: nobody. Only the author sees it, in a preview.
  */
-export type Visibility = "public" | "unlisted" | "internal" | "private";
+export type Visibility = "public" | "internal" | "private";
 
 export interface SiteLink {
   label: string;
@@ -114,6 +114,8 @@ export interface Hero {
 export interface Inheritable {
   template?: Template;
   visibility?: Visibility;
+  /** If false, the page has an address but isn't in navigation, search or the sitemap. */
+  listed?: boolean;
   hero?: Hero;
 }
 
@@ -226,6 +228,7 @@ export interface Page {
   icon?: string;
   template: Template;
   visibility: Visibility;
+  isListed: boolean;
   hero?: Hero;
   contents: Block[];
   /** The source to publish beside the page, if it was written in Markdown. */

@@ -37,7 +37,7 @@ export function buildSite(config: SiteConfig, docs: SourceDocs, options: SiteOpt
     const page = settlePage(source, folder, problems);
     const isIncluded = mayContain(page.visibility, options);
     if (isIncluded) pages.push(page);
-    addToFolder(folder, page, source.settings.tab === true, isIncluded && page.visibility !== "unlisted");
+    addToFolder(folder, page, source.settings.tab === true, isIncluded && page.isListed);
   }
 
   // ----- Navigation
@@ -94,7 +94,7 @@ function settlePage({ file, route, source, settings, contents }: SourcePage, fol
   const defaultTitle = isIndex ? (isInRoot ? "Home" : folder.title) : toTitle(name);
   const title = settings.title ?? defaultTitle;
   const defaultLabel = isIndex ? (isInRoot ? "Home" : "Overview") : title;
-  const { template = "doc", visibility = "public", hero } = inherit(settings, folder.defaults);
+  const { template = "doc", visibility = "public", listed = true, hero } = inherit(settings, folder.defaults);
 
   return {
     file,
@@ -105,6 +105,7 @@ function settlePage({ file, route, source, settings, contents }: SourcePage, fol
     icon: settings.icon,
     template,
     visibility,
+    isListed: listed,
     hero,
     contents,
     markdown: file.endsWith(".md") ? source : undefined,
@@ -126,12 +127,13 @@ function addToFolder(folder: Folder, page: Page, isTab: boolean, isShown: boolea
   });
 }
 
-/** The nearest value wins, except that a page can't be more visible than its folders. */
+/** The nearest value wins, except that a page can't be more visible than its folders, or listed if they aren't. */
 function inherit(own: Inheritable, inherited: Inheritable): Inheritable {
   const strictness = [own, inherited].map(({ visibility = "public" }) => VISIBILITIES.indexOf(visibility));
   return {
     template: own.template ?? inherited.template,
     visibility: VISIBILITIES[Math.max(...strictness)],
+    listed: own.listed === false || inherited.listed === false ? false : undefined,
     hero: own.hero ?? inherited.hero,
   };
 }

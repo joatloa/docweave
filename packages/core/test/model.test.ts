@@ -33,6 +33,7 @@ test("the example in model.ts is true", async () => {
     label: "Install",
     template: "doc",
     visibility: "public",
+    isListed: true,
     contents,
     markdown: source,
     isGenerated: false,

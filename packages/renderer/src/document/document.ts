@@ -62,7 +62,7 @@ function renderHead(context: RenderContext, rendered: RenderedPage, isNotFound: 
   const title = isHome || page.title === config.name ? config.name : `${page.title} · ${config.name}`;
   const description = page.description ?? (isHome ? config.description : undefined);
   const url = config.url === undefined || isNotFound ? undefined : pageUrl(config.url, page.route);
-  const isHidden = site.audience === "internal" || page.visibility !== "public" || isNotFound;
+  const isHidden = site.audience === "internal" || page.visibility !== "public" || !page.isListed;
   const stylesheet = (href: string) => html`<link rel="stylesheet" href="${href}">`;
 
   const lines: Html[] = [

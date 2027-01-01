@@ -35,7 +35,6 @@ npx docweave build --internal    # everything except private pages, in dist-inte
 | Page's visibility | Public site | Internal site | Preview with `dev` |
 |---|---|---|---|
 | `public` | Yes | Yes | Yes |
-| `unlisted` | Only by address | Only by address | Yes |
 | `internal` | **No** | Yes | Yes |
 | `private` | **No** | **No** | Yes |
 

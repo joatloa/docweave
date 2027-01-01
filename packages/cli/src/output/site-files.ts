@@ -27,7 +27,7 @@ export async function addSiteFiles(files: OutputFiles, site: Site, themeProperti
 
 function sitemap(url: string, { pages }: Site): string {
   const entries = pages
-    .filter((page) => page.visibility === "public")
+    .filter((page) => page.visibility === "public" && page.isListed)
     .map((page) => `<url><loc>${pageUrl(url, page.route).replaceAll("&", "&amp;")}</loc></url>`);
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

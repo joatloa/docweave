@@ -51,7 +51,7 @@ export function markdownSources(pages: readonly Page[]): string[] {
 
 export function searchEntries(pages: readonly DrawnPage[]): SearchEntry[] {
   return pages
-    .filter(({ page }) => !page.isGenerated && page.visibility !== "unlisted")
+    .filter(({ page }) => !page.isGenerated && page.isListed)
     .flatMap(({ page, sections }) =>
       withDescription(page, sections)
         .filter(({ id, text }) => id !== undefined || text !== "")

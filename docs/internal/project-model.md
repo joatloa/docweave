@@ -122,7 +122,7 @@ There are two, and one contains the other: internal readers see everything publi
 
 **A page's subject is not its audience.** A public page may explain how a library works inside, as some readers want to know. `internal` is for what only maintainers need, and nothing is guessed from a folder's name.
 
-**`private` is not an audience.** It means nobody. **`unlisted` isn't one either.** It is about being listed, not about who may read, and shares a setting with audiences only because that is convenient. One consequence is that a page can't be both: an internal page in an unlisted folder is listed in the internal site. Splitting them into `visibility` and `listed` is an [open question](./plan.md#open-questions).
+**`private` is not an audience.** It means nobody. Being listed isn't about who may read either, so `listed` is a setting of its own, and a page can be both internal and unlisted.
 
 ### Why internal pages can't leak
 

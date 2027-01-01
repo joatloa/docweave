@@ -75,7 +75,7 @@ A message about YAML itself usually means wrong indentation, a missing space aft
 ### Why isn't my page in the sidebar?
 
 - Its name, or a folder's, starts with `_` or `.`.
-- It, or a folder above it, has `visibility` set to `unlisted`, `internal` or `private`.
+- It, or a folder above it, has `visibility` set to `internal` or `private`, or has `listed: false`.
 - It is in another tab. The sidebar shows only the current tab.
 
 ### Why isn't my image published?

@@ -31,7 +31,7 @@ test.each([
   ["a.yaml", "title: A\ncontents:\n  - type: cards\n    contents:\n      - type: card\n", 5, '"card" needs "title"'],
   ["a.yaml", "contents: 3", 1, "`contents` must be a list"],
   ["a.json", '{ "openapi": "3.1" }', undefined, 'This page has no `contents`. If it is data and not a page, start its name with "_"'],
-  ["a.md", "---\nvisibility: secret\n---\n", 2, '"visibility" must be one of: public, unlisted, internal, private'],
+  ["a.md", "---\nvisibility: secret\n---\n", 2, '"visibility" must be one of: public, internal, private'],
   ["a.md", "---\norder: 3\n---\n", 2, '"order" goes in the folder\'s layout.yaml'],
 ])("reports page mistakes: %s %j", (file, source, line, message) => {
   expect(parsePage(file, source).problems).toContainEqual({ file, ...(line !== undefined && { line }), message });
