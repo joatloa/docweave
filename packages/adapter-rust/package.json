@@ -1,0 +1,13 @@
+{
+  "name": "docweave-rust",
+  "version": "0.1.0-alpha.0",
+  "private": true,
+  "description": "API references for Rust packages in Docweave",
+  "license": "MIT",
+  "type": "module",
+  "exports": "./dist/index.js",
+  "files": ["dist/**/*.js"],
+  "devDependencies": {
+    "docweave": "workspace:*"
+  }
+}

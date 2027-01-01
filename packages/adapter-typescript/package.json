@@ -1,0 +1,16 @@
+{
+  "name": "docweave-typescript",
+  "version": "0.1.0-alpha.0",
+  "private": true,
+  "description": "API references for TypeScript packages in Docweave",
+  "license": "MIT",
+  "type": "module",
+  "exports": "./dist/index.js",
+  "files": ["dist/**/*.js"],
+  "devDependencies": {
+    "docweave": "workspace:*"
+  },
+  "dependencies": {
+    "typescript": "^7.1.2"
+  }
+}
