@@ -56,11 +56,17 @@ await cp(join(root, "packages/plugin/dist"), join(out, "dist/types"), { recursiv
 await cp(join(root, "LICENSE"), join(out, "LICENSE"));
 
 // ----- Generate package manifest
-const [{ name, version, description, license, type, bin }] = manifests;
+const [{ name, version, description, license, type }] = manifests;
+// Without "./", because npm removes such a command when it publishes.
+const bin = { docweave: "bin/docweave.js" };
 const { engines } = await readJson("package.json");
 const repository = { type: "git", url: "git+https://github.com/joatloa/docweave.git" };
+const homepage = "https://joatloa.github.io/docweave/";
+const bugs = "https://github.com/joatloa/docweave/issues";
+// npm wants a tag for alphas. `npx docweave` follows "latest", and there is no stable version yet to keep it for.
+const publishConfig = { access: "public", tag: "latest" };
 const exports = { "./plugin": { types: "./dist/types/index.d.ts", default: "./dist/plugin.js" } };
-const manifest = { name, version, description, license, type, repository, keywords: ["documentation", "static-site", "docs"], engines, bin, exports, dependencies };
+const manifest = { name, version, description, license, type, homepage, repository, bugs, keywords: ["documentation", "docs", "static-site", "static-site-generator", "markdown", "api-reference", "typescript", "rust", "cli"], engines, bin, exports, dependencies, publishConfig };
 await writeFile(join(out, "package.json"), `${JSON.stringify(manifest, null, 2)}\n`);
 
 // ----- Include third-party licenses
@@ -81,8 +87,9 @@ for (const language of ["typescript", "rust"]) {
   await rm(target, { recursive: true, force: true });
   await cp(join(root, source, "dist"), join(target, "dist"), { recursive: true, filter: (path) => !/\.(d\.ts|map|tsbuildinfo)$/.test(path) });
   await cp(join(root, "LICENSE"), join(target, "LICENSE"));
+  await cp(join(root, source, "README.md"), join(target, "README.md"));
   const { private: _, devDependencies: __, ...adapter } = await readJson(`${source}/package.json`);
-  const published = { ...adapter, repository: { ...repository, directory: source }, keywords: ["docweave", language, "api", "documentation"], engines };
+  const published = { ...adapter, homepage: `${homepage}writing/api-reference/`, repository: { ...repository, directory: source }, bugs, keywords: ["docweave", "docweave-plugin", language, "api-reference", "documentation"], engines, publishConfig };
   await writeFile(join(target, "package.json"), `${JSON.stringify(published, null, 2)}\n`);
 }
 

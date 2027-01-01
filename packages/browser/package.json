@@ -1,6 +1,6 @@
 {
   "name": "@docweave/browser",
-  "version": "0.0.0",
+  "version": "0.1.0-alpha.0",
   "private": true,
   "license": "MIT",
   "description": "The small script for search, tabs and the table of contents",

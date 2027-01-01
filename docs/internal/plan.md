@@ -8,7 +8,7 @@ The public [roadmap](../roadmap.md) says what works today and what users can exp
 ## Next
 
 1. **Try it on real hosts:** GitHub Pages, GitLab Pages, Netlify and S3. The package test only imitates one.
-2. **First npm alpha:** `docweave`, `docweave-typescript` and `docweave-rust`. `scripts/pack.mjs` prepares all three.
+2. **0.1.0:** what people who try 0.1.0-alpha.0 run into. `scripts/pack.mjs` prepares `docweave`, `docweave-typescript` and `docweave-rust`, which are always released together.
 
 ## v1.0
 
@@ -51,4 +51,4 @@ Stable contracts, large sites, Python, and separate sites that link to each othe
 Checked on 2027-01-01.
 
 - **Python:** Griffe 2.5.0 reads code without running it.
-- **Name:** `docweave` is free on npm but taken on PyPI.
+- **Name:** `docweave` is ours on npm but taken on PyPI.

@@ -3,7 +3,7 @@ template: landing
 tab: true
 ---
 
-Everything under "Works today" will be in 0.1.0, the first release on npm. The rest is planned. Plans can change, and there are no dates.
+Everything under "Works today" is in 0.1.0-alpha.0, the first release on npm. The rest is planned. Plans can change, and there are no dates.
 
 ## Works today
 

@@ -7,7 +7,7 @@ template: landing
 Good documentation shouldn't make you responsible for a second project. Write Markdown in a `docs` folder, and Docweave turns it into a **complete website** for your library.
 
 <Callout type="warning">
-Docweave is an early version and isn't published yet. See [what works today](./roadmap.md).
+Docweave 0.1.0-alpha.0 is an early version, and things can still change. See [what works today](./roadmap.md).
 </Callout>
 
 ## Your folders are your site

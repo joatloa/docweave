@@ -5,8 +5,8 @@ icon: download
 
 This page takes you from nothing to a small working site.
 
-<Callout type="warning" title="Not published yet">
-Docweave isn't on npm, so commands that start with `npx docweave` don't work until the first release. Until then, [run it from its source](#run-it-from-source).
+<Callout type="warning" title="Early version">
+This is 0.1.0-alpha.0, the first release. Settings and plugins can still change before 1.0.
 </Callout>
 
 ## Requirements
@@ -21,24 +21,7 @@ node --version
 
 If the command isn't found, or the number is lower, install the current version from the Node website.
 
-## Run it from source
-
-You also need [Git](https://git-scm.com) and [pnpm](https://pnpm.io). Download and build Docweave once:
-
-```bash
-git clone https://github.com/joatloa/docweave
-cd docweave
-pnpm install
-pnpm build
-```
-
-`pnpm dev` now previews Docweave's own documentation. To use it for your project, stay in this folder and give the path to yours:
-
-```bash
-pnpm docweave dev ../my-library
-```
-
-Wherever these docs say `npx docweave`, use `pnpm docweave` and end the command with that path.
+There is nothing else to install. `npx docweave` downloads Docweave the first time you use it.
 
 ## Create your site
 
@@ -94,6 +77,25 @@ Wherever these docs say `npx docweave`, use `pnpm docweave` and end the command 
 | `Couldn't start the server: … EADDRINUSE` | Another program uses port 4000. Add `--port 4001` and open that address |
 
 [Troubleshooting](../reference/troubleshooting.md) explains the other messages.
+
+## Run it from source
+
+To try changes that aren't released yet, you also need [Git](https://git-scm.com) and [pnpm](https://pnpm.io). Download and build Docweave once:
+
+```bash
+git clone https://github.com/joatloa/docweave
+cd docweave
+pnpm install
+pnpm build
+```
+
+`pnpm dev` now previews Docweave's own documentation. To use it for your project, stay in this folder and give the path to yours:
+
+```bash
+pnpm docweave dev ../my-library
+```
+
+Wherever these docs say `npx docweave`, use `pnpm docweave` and end the command with that path.
 
 ## Next steps
 

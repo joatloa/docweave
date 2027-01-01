@@ -1,6 +1,6 @@
 {
   "name": "@docweave/api",
-  "version": "0.0.0",
+  "version": "0.1.0-alpha.0",
   "private": true,
   "license": "MIT",
   "description": "API references: from symbols to pages. Does no file access itself.",

@@ -28,7 +28,7 @@ Folders become sections and files become pages. Add a file, and it has an addres
 
 ## Get started
 
-> **Early version.** Docweave isn't on npm yet, so these commands don't work today. To try it now, clone this repository and run `pnpm install`, `pnpm build` and `pnpm dev`.
+> **Early version.** This is 0.1.0-alpha.0, the first release. Settings and the plugin contract can still change. You need [Node](https://nodejs.org) 22.12 or newer.
 
 Create `docs/index.md`, then run:
 
