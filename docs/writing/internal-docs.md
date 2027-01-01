@@ -32,6 +32,18 @@ npx docweave build               # the public site, in dist
 npx docweave build --internal    # everything except private pages, in dist-internal
 ```
 
+<Diagram title="Which pages go to which site">
+
+```mermaid
+flowchart LR
+  public["<b>public</b> pages"]:::yours --> dist["Public site<br/>dist"]
+  public --> inside["Internal site<br/>dist-internal"]
+  internal["<b>internal</b> pages"]:::yours --> inside
+  private["<b>private</b> pages"]:::yours --> never["Never built"]
+```
+
+</Diagram>
+
 | Page's visibility | Public site | Internal site | Preview with `dev` |
 |---|---|---|---|
 | `public` | Yes | Yes | Yes |

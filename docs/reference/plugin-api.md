@@ -4,7 +4,7 @@ description: Everything that docweave/plugin offers, field by field.
 icon: braces
 ---
 
-This page is for looking things up. The [API reference](symbol:docweave/plugin) has the exact types. To learn how to write a plugin, start with [Plugins](../extending/plugins.md).
+This page is for looking things up. The [API reference](symbol:docweave/plugin) has the exact types. To learn how to write a plugin, start with [Plugins](../extending/plugins.md), which has a [diagram of the parts](../extending/plugins.md#what-a-plugin-is-made-of).
 
 <Callout type="warning">
 This contract is experimental and can change until Docweave 1.0.

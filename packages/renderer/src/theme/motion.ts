@@ -1,14 +1,13 @@
 /**
- * All motion in one place. Durations and easing come only from these three
- * values, which a theme can change. Only colour, opacity and small movements
- * are animated, except where something opens in place.
+ * All motion in one place. Durations come only from these values, which a
+ * theme can change, and so does easing, except where something opens in place.
+ * Apart from that, only colour, opacity and small movements are animated.
  */
 export const MOTION = `
 :root {
   --dw-fast: 120ms;
   --dw-normal: 200ms;
   --dw-ease: cubic-bezier(.2, 0, 0, 1);
-  interpolate-size: allow-keywords;
 }
 
 /* Hover, focus and selection */
@@ -18,10 +17,15 @@ a, button, summary, .dw-card {
 .dw-announcement::after { transition: translate var(--dw-normal) var(--dw-ease); }
 .dw-icon-chevron, .dw-accordion summary > .dw-icon { transition: rotate var(--dw-normal) var(--dw-ease); }
 
-/* Sections that open in place */
-.dw-nav-section { transition: padding var(--dw-normal) var(--dw-ease); }
-.dw-nav-section::details-content { height: 0; overflow: clip; transition: height var(--dw-normal) var(--dw-ease), content-visibility var(--dw-normal) allow-discrete; }
-.dw-nav-section[open]::details-content { height: auto; }
+/*
+ * Sections that open in place. They move far, so they take longer, and start and stop evenly.
+ * A grid row grows from 0fr to 1fr, because not every browser (Firefox, for one) can animate to "height: auto".
+ */
+.dw-nav-section { --dw-open: calc(var(--dw-normal) * 1.75) cubic-bezier(.37, 0, .63, 1); }
+.dw-nav-section > summary > .dw-icon-chevron { transition: rotate var(--dw-open); }
+.dw-nav-section::details-content { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows var(--dw-open), opacity var(--dw-open), content-visibility var(--dw-open) allow-discrete; }
+.dw-nav-section[open]::details-content { grid-template-rows: 1fr; opacity: 1; }
+.dw-nav-content { min-height: 0; overflow: hidden; }
 
 /* Panels that open on top of the page */
 .dw-search, .dw-search::backdrop { opacity: 0; transition: opacity var(--dw-fast), translate var(--dw-normal) var(--dw-ease), display var(--dw-fast) allow-discrete, overlay var(--dw-fast) allow-discrete; }

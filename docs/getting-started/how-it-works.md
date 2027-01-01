@@ -9,6 +9,21 @@ Docweave turns a folder of text files into a documentation website. You write th
 
 ## From a folder to a website
 
+<Diagram title="You write the files with strong outlines. Docweave does the rest">
+
+```mermaid
+flowchart LR
+  subgraph write["You write"]
+    pages["<b>docs/</b><br/>your pages"]:::yours
+    config["<b>docweave.yaml</b><br/>name, colours, links"]:::yours
+  end
+  pages & config --> check{"Docweave<br/>checks it"}
+  check -->|all good| site["<b>dist/</b><br/>your website"]
+  check -->|a mistake| fix["Tells you which<br/>file to fix"]
+```
+
+</Diagram>
+
 <Steps>
   <Step title="You write files">
     Each page is a text file in a folder called `docs`. Most pages are written in [Markdown](../writing/markdown.md), which is plain text with a few symbols for headings, lists and links.

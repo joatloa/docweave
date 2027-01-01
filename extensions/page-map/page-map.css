@@ -1,0 +1,15 @@
+.page-map { margin: 0 0 var(--dw-size-space); }
+.page-map figcaption { margin-top: 10px; color: var(--dw-color-muted); font-size: 14px; text-align: center; }
+.page-map-scroll { overflow-x: auto; font-size: 13px; line-height: 1.5; }
+.page-map-scroll > *, .page-map-page { min-width: 640px; box-sizing: border-box; }
+.page-map-page { display: grid; grid-template: auto 1fr / 180px 1fr 140px; gap: 10px; padding: 10px; border: var(--dw-size-borders) solid var(--dw-color-border); border-radius: var(--dw-size-corners); background: var(--dw-color-surface); }
+.page-map-header { display: grid; grid-column: 1 / -1; grid-template-columns: 180px 1fr 140px; gap: 10px; }
+.page-map-sidebar, .page-map-main { display: flex; flex-direction: column; gap: 10px; }
+
+/* Areas. Those with a name are what the map is about, the others only show the way. */
+.page-map-scroll div:not([class*="page-map-page"], .page-map-header, .page-map-sidebar, .page-map-main, .page-map-aside) { padding: 10px; border: var(--dw-size-borders) dashed var(--dw-color-border); border-radius: var(--dw-size-corners); color: var(--dw-color-muted); }
+.page-map-scroll .page-map-named.page-map-named { border: var(--dw-size-borders) solid var(--dw-color-accent); background: var(--dw-color-background); }
+.page-map-named span { display: block; margin-top: 4px; }
+.page-map-above { margin-bottom: 10px; }
+.page-map-navigation { flex: 1; }
+.page-map-content { flex: 1; min-height: 110px; }

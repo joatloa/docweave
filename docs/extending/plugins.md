@@ -38,6 +38,38 @@ To see what is active, run `npx docweave plugins`. It lists your plugins and wha
 Plugins run on your computer with your permissions while the site is built, like any npm package.
 </Callout>
 
+## What a plugin is made of
+
+<Diagram title="The parts of a plugin. Strong outlines are what the plugin's author writes">
+
+```mermaid
+flowchart TB
+  subgraph site["docweave.yaml"]
+    use["<b>use</b><br/>which plugin"]
+    values["<b>options</b><br/>the site's values"]
+  end
+  subgraph plugin["definePlugin"]
+    id["<b>name</b>, <b>api</b><br/>what it is"]:::yours
+    schema["<b>options</b><br/>allowed values"]:::yours
+    setup["<b>setup</b><br/>returns the parts"]:::yours
+  end
+  subgraph parts[" "]
+    blocks["<b>blocks</b><br/>new tags"]:::yours
+    theme["<b>theme</b><br/>the look"]:::yours
+    regions["<b>regions</b><br/>page parts"]:::yours
+    hooks["<b>hooks</b><br/>build steps"]:::yours
+    languages["<b>languages</b><br/>API reference"]:::yours
+  end
+  use --> id
+  values -->|checked by| schema
+  schema --> setup
+  setup --> blocks & theme & regions & hooks & languages
+```
+
+</Diagram>
+
+The site chooses a plugin and gives it values. The plugin says which values it accepts, and `setup` turns them into the parts it adds. Every part is optional, and most plugins have only one.
+
 ## Write one
 
 This plugin adds a message to the top of every page:
@@ -68,7 +100,7 @@ export default definePlugin({
 
 | Part | Adds |
 |---|---|
-| `blocks` | [Content blocks](./blocks.md) |
+| `blocks` | [Content blocks](./blocks.md), each with [fields of its own](./blocks.md#how-the-parts-fit-together) |
 | `theme` | [Theme settings](./theme.md#theme-packages), CSS and fonts |
 | `regions` | [Parts of the page](./regions-and-hooks.md#regions) around the content |
 | `hooks` | [Steps in the build](./regions-and-hooks.md#hooks) |
@@ -122,7 +154,8 @@ Any plugin file can become an npm package. Call it `docweave-` and a name, and u
 
 ## Real examples
 
-These are in Docweave's repository, and this site uses both:
+These are in Docweave's repository, and this site uses all of them:
 
-- [Diagram](https://github.com/joatloa/docweave/tree/main/extensions/diagram) draws the picture in [Regions and hooks](./regions-and-hooks.md#hooks). It has browser code and an npm dependency.
+- [Diagram](https://github.com/joatloa/docweave/tree/main/extensions/diagram) draws the flowcharts in these docs, such as [the one above](#what-a-plugin-is-made-of). It has browser code and an npm dependency.
 - [Theme preview](https://github.com/joatloa/docweave/tree/main/extensions/theme-preview) shows the colours on the [theme page](./theme.md). It is a good first one to read.
+- [Page map](https://github.com/joatloa/docweave/tree/main/extensions/page-map) draws the [map of regions](./regions-and-hooks.md#regions). It is only HTML and CSS, with no browser code.

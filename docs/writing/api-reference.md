@@ -8,6 +8,18 @@ Docweave can read a package and add a page for everything it exports, in the sam
 
 It reads **TypeScript** and **Rust**. Each language is a plugin, so a site without an API reference doesn't need it.
 
+<Diagram title="From your code to its pages. Strong outlines are what you write">
+
+```mermaid
+flowchart LR
+  code["Your code and<br/>its comments"]:::yours --> language["Language plugin<br/>reads the package"]
+  settings["<b>reference</b><br/>in docweave.yaml"]:::yours --> language
+  language --> pages["A page for<br/>each symbol"]
+  guides["Your guides"]:::yours <-->|links| pages
+```
+
+</Diagram>
+
 ## Add one
 
 <Tabs>

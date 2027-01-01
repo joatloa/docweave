@@ -44,6 +44,20 @@ Everything under `defaults` applies to all pages below, at any depth.
 
 A page's own setting wins, then the nearest folder's, then the next one up. A value replaces the inherited one completely.
 
+<Diagram title="Where a page's template comes from">
+
+```mermaid
+flowchart TB
+  page{"Set on<br/>the page?"} -->|no| near{"In this folder's<br/>defaults?"}
+  near -->|no| up{"In a folder<br/>above?"}
+  up -->|no| own["Docweave's<br/>default"]
+  page -->|yes| use["Use that value"]
+  near -->|yes| use
+  up -->|yes, the nearest| use
+```
+
+</Diagram>
+
 ```text
 docs/
   layout.yaml          defaults: { template: page }

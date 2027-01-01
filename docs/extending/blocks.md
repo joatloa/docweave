@@ -68,6 +68,39 @@ A block is a component that you write yourself. Use one for something that appea
 
 Names use lowercase letters, numbers and hyphens. A block called `price-table` is `<PriceTable>` in Markdown.
 
+## How the parts fit together
+
+<Diagram title="Which field of a block is used when. Strong outlines are fields that you write">
+
+```mermaid
+flowchart TB
+  tag["A page with<br/><b>&lt;Price&gt;</b>"]
+  subgraph check["1. Check the page"]
+    direction LR
+    place["<b>children</b>, <b>parent</b><br/>is it in the right place?"]:::yours
+    options["<b>options</b><br/>are the values right?"]:::yours
+    validate["<b>validate</b><br/>your own rules"]:::yours
+    place ~~~ options --> validate
+  end
+  subgraph build["2. Draw the page"]
+    direction LR
+    render["<b>render</b><br/>the HTML"]:::yours
+    text["<b>text</b><br/>extra words for search"]:::yours
+    render ~~~ text
+  end
+  subgraph browser["3. Open it in a browser"]
+    direction LR
+    styles["<b>styles</b><br/>how it looks"]:::yours
+    client["<b>client</b><br/>how it reacts"]:::yours
+    styles ~~~ client
+  end
+  tag --> check --> build --> browser
+```
+
+</Diagram>
+
+Only `name` and `render` are required. Steps 1 and 2 happen while the site is built, and step 3 on the reader's device.
+
 ## Options
 
 | Kind | Value | In Markdown |

@@ -43,6 +43,20 @@ Three words are easy to mix up. **Visibility** is a page's own setting. **Audien
 | `cli` | The commands, loading plugins, running hooks, reading and writing files |
 | `adapter-typescript`, `adapter-rust` | Plugins that read one language. Published as packages of their own |
 
+<Diagram title="Arrows show what each package imports. api, renderer and cli also import plugin directly">
+
+```mermaid
+flowchart TB
+  cli --> api & renderer & browser
+  api --> core
+  renderer --> core
+  cli --> core
+  core --> plugin
+  adapters["Both adapters"] --> plugin
+```
+
+</Diagram>
+
 `extensions` holds the plugins of Docweave's own site.
 
 `test/boundaries.test.ts` enforces the rules between them:

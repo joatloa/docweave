@@ -77,7 +77,7 @@ export function renderNavigation(tab: NavTab, id: string, context: RenderContext
 
     const icon = drawIcon(folder.icon, context, layoutFileOf(folder.path));
     const summary = html`<summary>${icon}${folder.title}${uiIcon("chevron")}</summary>`;
-    return html`<details ${attributes}>${summary}${renderItems(folder.items, depth + 1, route)}</details>`;
+    return html`<details ${attributes}>${summary}<div class="dw-nav-content">${renderItems(folder.items, depth + 1, route)}</div></details>`;
   }
 
   return renderItems(tab.items, 0);

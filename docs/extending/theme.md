@@ -10,6 +10,17 @@ There are three ways to change how a site looks. Start with the first, and go on
 2. **[Your own CSS](#your-own-css)** for anything else about the look.
 3. **[Plugins](./plugins.md)** to change what is on the page, or to share a theme.
 
+<Diagram title="Each one wins over those before it. Strong outlines are yours">
+
+```mermaid
+flowchart LR
+  base["Docweave's<br/>defaults"] --> plugin["Theme plugin"]
+  plugin --> settings["<b>theme</b><br/>in docweave.yaml"]:::yours
+  settings --> css["<b>stylesheet</b><br/>your own CSS"]:::yours
+```
+
+</Diagram>
+
 Most sites need only a few settings:
 
 ```yaml title="docweave.yaml"

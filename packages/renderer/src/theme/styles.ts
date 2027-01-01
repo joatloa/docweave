@@ -123,7 +123,8 @@ main:focus { outline: none; }
 .dw-doc { display: grid; grid-template-columns: var(--dw-side) minmax(0, 1fr) 268px; grid-template-rows: auto 1fr; }
 .dw-doc .dw-header { grid-column: 1 / -1; }
 .dw-sidebar { position: sticky; top: var(--dw-header); display: flex; flex-direction: column; height: calc(100vh - var(--dw-header)); border-right: var(--dw-line); }
-.dw-sidebar nav { flex: 1; overflow-y: auto; scrollbar-width: thin; }
+/* The scrollbar always has its space, so that nothing moves aside when a section opens. */
+.dw-sidebar nav { flex: 1; overflow-y: auto; scrollbar-width: thin; scrollbar-gutter: stable; }
 .dw-sidebar .dw-social { width: 100%; padding: 8px; border-top: var(--dw-line); }
 .dw-sidebar .dw-social button { margin-left: auto; }
 .dw-doc main { width: 100%; max-width: calc(var(--dw-size-content) + 64px); margin: 0 auto; padding: 56px 32px 96px; }
@@ -150,7 +151,8 @@ kbd { padding: 1px 6px; border: var(--dw-line); font: 11px/16px var(--dw-font-co
 .dw-nav-list a[aria-current]::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--dw-color-accent); }
 /* The top level is divided by lines, and deeper levels are indented. */
 .dw-nav-top > .dw-nav-section { border-bottom: var(--dw-line); }
-.dw-nav-top > .dw-nav-section[open] { padding-bottom: 10px; }
+/* Space inside the content, so that it opens and closes with it. */
+.dw-nav-top > .dw-nav-section > .dw-nav-content::after { content: ""; display: block; height: 10px; }
 .dw-nav-top > .dw-nav-list { padding: 10px 0; }
 .dw-nav-top > .dw-nav-list:not(:last-child) { border-bottom: var(--dw-line); }
 .dw-nav-section .dw-nav-section summary { gap: 12px; padding: 5px 16px 5px calc(20px + var(--dw-depth) * 14px); font-weight: 400; }
@@ -235,8 +237,9 @@ blockquote { margin: 24px 0; padding-left: 16px; border-left: var(--dw-line); co
 .dw-tabs [role=tabpanel] > :last-child { margin-bottom: 0; }
 .dw-tabs [role=tabpanel] > .dw-code:only-child { border: 0; }
 
-.dw-cards { overflow: clip; border-radius: var(--dw-size-corners); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 1px; margin: 0 0 var(--dw-size-space); padding: 1px; counter-reset: card; }
-.dw-card { position: relative; min-width: 0; padding: 20px; box-shadow: 0 0 0 1px var(--dw-color-border); background: var(--dw-color-background); color: var(--dw-color-muted); font-size: 14px; line-height: 22px; counter-increment: card; }
+/* Three in a row, or two or one where there is less room. The last row always fills the width. */
+.dw-cards { overflow: clip; border-radius: var(--dw-size-corners); display: flex; flex-wrap: wrap; gap: 1px; margin: 0 0 var(--dw-size-space); padding: 1px; counter-reset: card; }
+.dw-card { position: relative; flex: 1 1 min(max(210px, (100% - 4px) / 3), 100%); min-width: 0; padding: 20px; box-shadow: 0 0 0 1px var(--dw-color-border); background: var(--dw-color-background); color: var(--dw-color-muted); font-size: 14px; line-height: 22px; counter-increment: card; }
 .dw-card > .dw-icon { display: block; margin-bottom: 12px; }
 main .dw-card-title { margin: 0 0 4px; color: var(--dw-color-text); }
 main .dw-card-title a { text-decoration: none; }

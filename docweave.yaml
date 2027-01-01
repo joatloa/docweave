@@ -10,6 +10,7 @@ links:
 plugins:
   - ./extensions/theme-preview/index.js
   - ./extensions/diagram/index.js
+  - ./extensions/page-map/index.js
   - ./packages/adapter-typescript/dist/index.js
 reference:
   packages:

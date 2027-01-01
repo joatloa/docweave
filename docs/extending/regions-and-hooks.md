@@ -21,6 +21,10 @@ regions: {
 }
 ```
 
+<PageMap title="Regions on a page with the doc template" show="regions" />
+
+On `landing` pages, the introduction panel with `hero` takes the place of the sidebar, and there is no `toc`.
+
 | Region | Holds | Shown on |
 |---|---|---|
 | `head` | Nothing. For metadata and scripts | Every page |
@@ -47,6 +51,17 @@ Functions receive:
 | `link(href)`, `icon(name)` | The same helpers as in [blocks](./blocks.md#drawing) |
 | `example` | Only in `example-actions`: the example's files, output and options |
 
+<Diagram title="Two plugins that use the same region">
+
+```mermaid
+flowchart LR
+  own["Docweave's<br/>content"] --> first["First plugin"]:::yours
+  first --> second["Second plugin"]:::yours
+  second --> page["The page"]
+```
+
+</Diagram>
+
 If several plugins use a region, each receives the result of the one before. Unlike a block's `render`, these functions can't be `async`. Load data in `setup` instead.
 
 ### Example: analytics
@@ -70,16 +85,19 @@ export default definePlugin({
 
 Hooks are moments in a build:
 
-<Diagram title="Where hooks take part in a build">
+<Diagram title="A build from top to bottom. Strong outlines are hooks">
 
 ```mermaid
-flowchart LR
-  pages([pages]) --> plan[Plan and draw pages]
-  plan --> validate([validate])
-  validate --> search([search])
-  search --> files([files])
-  files --> write[Write the site]
-  write --> done([done])
+flowchart TB
+  start["Read the docs folder"] --> pages(["<b>pages</b><br/>add pages"]):::yours
+  pages --> plan["Plan and draw every page"]
+  plan --> validate(["<b>validate</b><br/>report mistakes"]):::yours
+  validate --> search(["<b>search</b><br/>change search entries"]):::yours
+  search --> files(["<b>files</b><br/>add files"]):::yours
+  files --> ok{"Any mistakes?"}
+  ok -->|no| write["Write the site"]
+  ok -->|yes| stop["Stop. Nothing is written"]
+  write --> done(["<b>done</b><br/>the site is ready"]):::yours
 ```
 
 </Diagram>

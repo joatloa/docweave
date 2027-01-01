@@ -29,6 +29,12 @@ social:
 
 Most sites need only the first few lines. A misspelled setting stops the build and shows its line.
 
+## Where settings appear
+
+<PageMap title="What you see on a page, and the setting behind it" show="settings" />
+
+The title, order and icons of pages come from the [pages](../writing/pages.md#settings) and [`layout.yaml`](./layout-file.md), not from this file. `links` are in the introduction panel of `landing` pages.
+
 ## Settings
 
 ### About the site
