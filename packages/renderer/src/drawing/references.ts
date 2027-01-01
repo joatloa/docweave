@@ -1,4 +1,4 @@
-import type { Problem } from "@docweave/core";
+import type { Page, Problem } from "@docweave/core";
 
 /**
  * Everything that pages refer to, collected while they are drawn. The build
@@ -10,6 +10,8 @@ export class References {
   /** Files in docs folders: the one each link is in, the one it leads to, and where that goes. */
   readonly assets = new Map<string, { file: string; source: string; path: string }>();
   readonly missingIcons = new Map<string, Problem>();
+  /** The API symbols that pages mention, by their full names. */
+  readonly mentions = new Map<string, Set<Page>>();
   /** What went wrong in the code of plugins. */
   readonly failures: Problem[] = [];
 
@@ -19,6 +21,10 @@ export class References {
 
   addAsset(file: string, source: string, path: string): void {
     this.assets.set(`${file}\n${source}`, { file, source, path });
+  }
+
+  addMention(symbol: string, page: Page): void {
+    this.mentions.set(symbol, (this.mentions.get(symbol) ?? new Set()).add(page));
   }
 
   addMissingIcon(file: string, name: string): void {

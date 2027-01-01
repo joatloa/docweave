@@ -15,8 +15,11 @@ export interface BlockContext<S extends OptionSchemas = OptionSchemas> extends P
   readonly children: Html;
   /** The same content as separate blocks, for a block that arranges them itself. */
   readonly childBlocks: readonly ChildBlock[];
-  /** Adds a heading to "On this page" and to search, before any content of the block. Returns its ID. */
-  heading(text: string, level: 2 | 3): string;
+  /**
+   * Adds a heading to "On this page" and to search, before any content of the block. Returns its ID.
+   * `id` is the one to use instead of one made from the text.
+   */
+  heading(text: string, level: 2 | 3, id?: string): string;
   /** An ID that is unique on the page. */
   uniqueId(): string;
   page: PageView;

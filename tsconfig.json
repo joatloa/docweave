@@ -8,6 +8,9 @@
       "path": "packages/core"
     },
     {
+      "path": "packages/api"
+    },
+    {
       "path": "packages/renderer"
     },
     {
@@ -15,6 +18,12 @@
     },
     {
       "path": "packages/cli"
+    },
+    {
+      "path": "packages/adapter-typescript"
+    },
+    {
+      "path": "packages/adapter-rust"
     }
   ]
 }

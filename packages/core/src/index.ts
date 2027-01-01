@@ -4,7 +4,7 @@ export type * from "./model.js";
 // ----- Files and addresses
 export { encodePath, htmlFile, markdownFile, pageUrl, rootFrom } from "./routes/addresses.js";
 export { type LinkTarget, resolveLink } from "./routes/links.js";
-export { checkLibraryAddresses, locateFile, normalizePath, placeFile } from "./routes/places.js";
+export { checkLibraryAddresses, locateFile, normalizePath, placeFile, placeRoute } from "./routes/places.js";
 export { type RoutePlan, fileToRoute, layoutFileOf, planRoutes } from "./routes/routes.js";
 
 // ----- Settings
@@ -14,7 +14,7 @@ export { readTheme } from "./config/theme.js";
 
 // ----- Contents
 export { type BlockRegistry, type RegisteredBlock, createBlockRegistry } from "./content/block-registry.js";
-export { parseDocs } from "./content/parse-docs.js";
+export { type MadeDocs, parseDocs } from "./content/parse-docs.js";
 
 // ----- The site
 export { type SiteOptions, buildSite, libraryOf } from "./site/build-site.js";

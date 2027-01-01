@@ -17,6 +17,8 @@ export interface SearchEntry {
   library?: string;
   id?: string;
   heading: string;
+  /** The kind of API symbol that the heading, or else the page, is about. */
+  symbol?: string;
   /** Every paragraph is a line. */
   text: string;
 }
@@ -31,6 +33,8 @@ export interface TextPart {
 interface PageResult {
   route: string;
   title: TextPart[];
+  /** What it is, if it is an API symbol. */
+  symbol?: string;
   /** The best first. Empty if only the title matches. */
   matches: SectionMatch[];
 }
@@ -236,13 +240,15 @@ function drawResults(pages: PageResult[], site: Site): HTMLElement {
   return list;
 }
 
-function drawPage({ route, title, matches }: PageResult, { root, paths }: Site): HTMLElement {
+function drawPage({ route, title, symbol, matches }: PageResult, { root, paths }: Site): HTMLElement {
   const item = create("li");
   const link = create("a", "dw-search-page");
   link.href = toUrl(root, route);
   const path = paths.get(route) ?? [];
   if (path.length > 0) link.append(create("span", "dw-search-path", path.join(" › ")));
-  link.append(drawText("strong", title));
+  const name = drawText("strong", title);
+  if (symbol !== undefined) name.append(create("span", "dw-search-kind", symbol.replaceAll("-", " ")));
+  link.append(name);
   item.append(link);
   if (matches.length === 0) return item;
 
@@ -312,11 +318,11 @@ export async function createSearch(entries: readonly SearchEntry[], library?: st
 
   return (query) => {
     const words = new Set(wordsInQuery(query));
-    let groups = groupByPage(index.search(query), entries, words);
+    let groups = groupByPage(index.search(query), entries, words, query);
     // Similar words are only a guess, so they are tried when nothing else is found.
     if (groups.length === 0) {
       const fuzzy = (word: string) => (word.length > 3 ? 0.2 : false);
-      groups = groupByPage(index.search(query, { fuzzy }), entries, words);
+      groups = groupByPage(index.search(query, { fuzzy }), entries, words, query);
     }
     // The best ones are chosen first, so that a weak result here never hides a good one elsewhere.
     const best = groups.slice(0, MAX_PAGES);
@@ -330,7 +336,23 @@ export async function createSearch(entries: readonly SearchEntry[], library?: st
  * but not all in one section. Sections with fewer words than the page's best
  * are left out, as they say little about why it was found.
  */
-function groupByPage(results: SearchResult[], entries: readonly SearchEntry[], words: ReadonlySet<string>): SearchResult[][] {
+function groupByPage(
+  found: SearchResult[],
+  entries: readonly SearchEntry[],
+  words: ReadonlySet<string>,
+  query: string,
+): SearchResult[][] {
+  // A reader who writes the name of an API symbol wants that symbol, and not every page that uses it.
+  const wanted = query.trim().replace(/\(\)$/, "").toLowerCase();
+  const results = found
+    .map((result) => {
+      const { symbol, id, heading, page } = entries[result.id as number]!;
+      const name = (id === undefined ? page : heading).toLowerCase();
+      const boost = symbol === undefined || name !== wanted ? 1 : id === undefined ? 20 : 10;
+      return boost === 1 ? result : { ...result, score: result.score * boost };
+    })
+    .sort((a, b) => b.score - a.score);
+
   const groups = new Map<string, SearchResult[]>();
   for (const result of results) {
     const { route } = entries[result.id as number]!;
@@ -354,8 +376,10 @@ function scoreOf(results: readonly SearchResult[]): number {
 
 function toPage(results: SearchResult[], entries: readonly SearchEntry[]): PageResult {
   const { route, page } = entries[results[0]!.id as number]!;
+  const symbol = results.map(({ id }) => entries[id as number]!).find(({ id }) => id === undefined)?.symbol;
   return {
     route,
+    ...(symbol !== undefined && { symbol }),
     title: markText(page, matchedWords(results)),
     matches: results
       // The page's title belongs to all its sections, so by itself it says nothing about one.

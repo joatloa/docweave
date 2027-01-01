@@ -26,9 +26,16 @@ interface Child {
   item?: NavItem;
 }
 
-/** The pages in a tab or folder, in sidebar order. */
+/** Every page asks for these, and in a finished navigation they don't change. */
+const pagesByItems = new WeakMap<NavItem[], Page[]>();
+
+/** The pages in a tab or folder, in sidebar order. Only for a navigation that is complete. */
 export function pagesIn({ items }: { items: NavItem[] }): Page[] {
-  return items.flatMap((item) => (item.kind === "page" ? [item.page] : pagesIn(item.folder)));
+  const known = pagesByItems.get(items);
+  if (known) return known;
+  const pages = items.flatMap((item) => (item.kind === "page" ? [item.page] : pagesIn(item.folder)));
+  pagesByItems.set(items, pages);
+  return pages;
 }
 
 /** What the sidebar shows for a folder: its index, and then its children. */

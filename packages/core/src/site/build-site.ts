@@ -146,7 +146,7 @@ function settleFolder(source: SourceFolder, parent: Folder | undefined, problems
   };
 }
 
-function settlePage({ file, route, source, settings, contents }: SourcePage, folder: Folder, problems: Problem[]): Page {
+function settlePage({ file, route, source, settings, contents, symbol }: SourcePage, folder: Folder, problems: Problem[]): Page {
   const { name } = splitPath(file);
   const isIndex = name === "index";
   const isInRoot = folder.path === "";
@@ -176,6 +176,7 @@ function settlePage({ file, route, source, settings, contents }: SourcePage, fol
     hero,
     contents,
     markdown: file.endsWith(".md") ? source : undefined,
+    ...(symbol && { symbol }),
     isGenerated: false,
   };
 }

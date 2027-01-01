@@ -1,4 +1,4 @@
-import { type Heading, type NavFolder, type NavItem, type NavTab, type Page, layoutFileOf } from "@docweave/core";
+import { type Heading, type NavFolder, type NavItem, type NavTab, type Page, layoutFileOf, pagesIn } from "@docweave/core";
 import { type Html, html } from "@docweave/plugin";
 import type { RenderContext } from "../drawing/context.js";
 import { EMPTY } from "../drawing/html.js";
@@ -7,14 +7,22 @@ import { pageLink } from "../drawing/links.js";
 
 // ----- Sidebar
 
+/** From this many pages on, a tab is shown in part. */
+const LARGE_TAB = 300;
+/** How many pages of one folder are then shown. */
+const NEARBY = 60;
+
 /** Renders a tab's pages and folders. `id` tells the sidebar and the menu apart, as both are on the page. */
 export function renderNavigation(tab: NavTab, id: string, context: RenderContext): Html {
   const current = context.page;
   const folderCount = tab.items.filter((item) => item.kind === "folder").length;
+  // Every page repeats its navigation. In a large tab only the part around the page is complete.
+  const isLarge = pagesIn(tab).length > LARGE_TAB;
   // A few sections stay open. Many act as an accordion, where one is open at a time.
   const isAccordion = folderCount > 4;
 
-  function renderItems(items: NavItem[], depth: number): Html {
+  function renderItems(all: NavItem[], depth: number, overview?: string): Html {
+    const items = isLarge ? nearby(all) : all;
     const parts: Html[] = [];
     // Neighbouring pages share one list.
     let list: Html[] = [];
@@ -29,11 +37,22 @@ export function renderNavigation(tab: NavTab, id: string, context: RenderContext
         list.push(renderPageLink(item.page));
       } else {
         endList();
-        parts.push(renderFolder(item.folder, depth));
+        parts.push(renderFolder(item.folder, depth, overview));
       }
+    }
+    if (items.length < all.length && overview !== undefined) {
+      list.push(html`<li><a class="dw-nav-more" href="${pageLink(overview, context)}">All ${all.length}</a></li>`);
     }
     endList();
     return html`${parts}`;
+  }
+
+  /** The pages around the current one. The overview of their folder lists them all. */
+  function nearby(items: NavItem[]): NavItem[] {
+    if (items.length <= NEARBY) return items;
+    const index = items.findIndex((item) => item.kind === "page" && item.page === current);
+    const start = Math.max(0, Math.min(index - NEARBY / 2, items.length - NEARBY));
+    return items.slice(start, start + NEARBY);
   }
 
   function renderPageLink(page: Page): Html {
@@ -42,8 +61,14 @@ export function renderNavigation(tab: NavTab, id: string, context: RenderContext
     return html`<li><a href="${href}"${state}>${drawIcon(page.icon, context, page.file)}${page.label}</a></li>`;
   }
 
-  function renderFolder(folder: NavFolder, depth: number): Html {
+  function renderFolder(folder: NavFolder, depth: number, overview?: string): Html {
     const isActive = contains(folder, current);
+    const route = folder.route ?? overview;
+    if (isLarge && !isActive) {
+      const href = pageLink(folder.route ?? pagesIn(folder)[0]!.route, context);
+      const icon = drawIcon(folder.icon, context, layoutFileOf(folder.path));
+      return html`<ul class="dw-nav-list" style="--dw-depth:${Math.max(depth - 1, 0)}"><li><a href="${href}">${icon}${folder.title}</a></li></ul>`;
+    }
     const isOpen = isActive || (depth === 0 && !isAccordion);
     // Browsers keep one of the sections with the same name open.
     const group = depth === 0 && isAccordion && html` name="dw-nav-${id}"`;
@@ -52,7 +77,7 @@ export function renderNavigation(tab: NavTab, id: string, context: RenderContext
 
     const icon = drawIcon(folder.icon, context, layoutFileOf(folder.path));
     const summary = html`<summary>${icon}${folder.title}${uiIcon("chevron")}</summary>`;
-    return html`<details ${attributes}>${summary}${renderItems(folder.items, depth + 1)}</details>`;
+    return html`<details ${attributes}>${summary}${renderItems(folder.items, depth + 1, route)}</details>`;
   }
 
   return renderItems(tab.items, 0);

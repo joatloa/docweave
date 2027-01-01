@@ -15,7 +15,7 @@ export function printProblems(problems: readonly Problem[]): number {
 /** Advice that doesn't stop a build. */
 export function warningsFor({ libraries }: Project): string[] {
   const warnings: string[] = [];
-  const pages = libraries.flatMap(({ prefix, docs }) => docs.pages.map(({ file, route }) => ({ file: `${prefix}${file}`, route, depth: file.split("/").length - 1 })));
+  const pages = libraries.flatMap(({ prefix, docs }) => docs.pages.filter(({ symbol }) => !symbol).map(({ file, route }) => ({ file: `${prefix}${file}`, route, depth: file.split("/").length - 1 })));
   for (const { prefix, docs } of libraries) {
     if (docs.pages.length > 0 && !docs.pages.some(({ route }) => route === "/")) {
       warnings.push(`There is no ${prefix}index.md, so the homepage is a generated list of pages`);

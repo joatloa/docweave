@@ -15,6 +15,7 @@
     "docweave": "./bin/docweave.js"
   },
   "dependencies": {
+    "@docweave/api": "workspace:*",
     "@docweave/browser": "workspace:*",
     "@docweave/core": "workspace:*",
     "@docweave/plugin": "workspace:*",

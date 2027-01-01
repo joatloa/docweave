@@ -40,7 +40,7 @@ async function prepare(
   const project = await loadProject(root);
   const generated = await generateSite(project, { audience: internal ? "internal" : "public" });
 
-  for (const warning of warningsFor(project)) console.warn(`Warning: ${warning}`);
+  for (const warning of [...warningsFor(project), ...generated.warnings]) console.warn(`Warning: ${warning}`);
   const count = printProblems(generated.problems);
   console.log(`${generated.site.pages.length} pages, ${count} problems`);
   return { project, generated, isValid: count === 0 };

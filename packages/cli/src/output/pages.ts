@@ -12,6 +12,8 @@ import type { FinishedPage, SearchEntry } from "@docweave/plugin";
 import { type SiteContext, renderDocument, renderPage } from "@docweave/renderer";
 import type { OutputFiles } from "./write.js";
 
+type SettledReference = Awaited<ReturnType<typeof import("../reference.js").settleReference>>;
+
 /** A page that is in the output, and the words on it. */
 export interface DrawnPage {
   page: Page;
@@ -19,7 +21,7 @@ export interface DrawnPage {
 }
 
 /** Adds the HTML of every page, and the source of those written in Markdown. */
-export async function renderPages(files: OutputFiles, context: SiteContext, isPreview = false): Promise<DrawnPage[]> {
+export async function renderPages(files: OutputFiles, context: SiteContext, isPreview = false, reference?: SettledReference): Promise<DrawnPage[]> {
   const draw = async (page: Page, path: string, root: string): Promise<DrawnPage> => {
     const pageContext = { ...context, page, root };
     const rendered = await renderPage(pageContext);
@@ -27,8 +29,14 @@ export async function renderPages(files: OutputFiles, context: SiteContext, isPr
     return { page, sections: rendered.sections };
   };
 
+  // Pages of the API reference list where their symbols are mentioned, which is known once all others are drawn.
+  const isWritten = ({ symbol }: Page) => symbol === undefined;
+  const { pages } = context.site;
   const drawn: DrawnPage[] = [];
-  for (const page of context.site.pages) {
+  let isReady = false;
+  for (const page of [...pages.filter(isWritten), ...pages.filter((page) => !isWritten(page))]) {
+    if (!isWritten(page) && !isReady) reference?.addMentions(context.references.mentions);
+    isReady ||= !isWritten(page);
     drawn.push(await draw(page, htmlFile(page.route), rootFrom(page.route)));
     if (page.markdown !== undefined) files.set(markdownFile(page.route), page.markdown);
   }
@@ -54,8 +62,8 @@ export function searchEntries(pages: readonly DrawnPage[]): SearchEntry[] {
     .filter(({ page }) => !page.isGenerated && page.isListed)
     .flatMap(({ page, sections }) =>
       withDescription(page, sections)
-        .filter(({ id, text }) => id !== undefined || text !== "")
-        .map(({ id, heading, text }) => omitUndefined({ route: page.route, page: page.title, library: page.library || undefined, id, heading, text })),
+        .filter(({ id, text }) => id !== undefined || text !== "" || page.symbol)
+        .map(({ id, heading, text, symbol = id === undefined ? page.symbol?.kind : undefined }) => omitUndefined({ route: page.route, page: page.title, library: page.library || undefined, id, heading, symbol, text })),
     );
 }
 

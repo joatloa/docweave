@@ -7,3 +7,4 @@ _site/
 .docweave/
 .DS_Store
 .env
+target/

@@ -262,6 +262,30 @@ main .dw-card-title a { text-decoration: none; }
 .dw-example .dw-example-symbols { margin: 0; padding: 9px 16px; border-top: var(--dw-line); color: var(--dw-color-muted); font-size: 13px; }
 main footer { margin-top: 64px; padding-top: 20px; border-top: var(--dw-line); color: var(--dw-color-muted); font-size: 14px; }
 
+
+/* API reference */
+.dw-signature { margin: 0 0 var(--dw-size-space); border: var(--dw-line); border-radius: var(--dw-size-corners); background: var(--dw-color-surface); }
+.dw-signature figcaption { display: flex; justify-content: space-between; padding: 8px 16px; border-bottom: var(--dw-line); color: var(--dw-color-muted); font: 12px/18px var(--dw-font-code); }
+.dw-signature figcaption span, .dw-api-list dt span { color: var(--dw-color-warning); font: 12px/18px var(--dw-font-code); }
+.dw-signature pre { margin: 0; padding: 12px 16px; overflow-x: auto; font: 13px/22px var(--dw-font-code); }
+.dw-signature pre + pre { border-top: var(--dw-line); }
+.dw-signature code, .dw-api-lines code { padding: 0; border: 0; background: none; font: inherit; }
+.dw-signature a, .dw-api-lines a { text-decoration-color: var(--dw-color-muted); text-underline-offset: 4px; }
+.dw-signature a:hover, .dw-api-lines a:hover { text-decoration-color: var(--dw-color-text); }
+.dw-api-member { padding-top: 8px; }
+.dw-api-member + .dw-api-member { margin-top: 32px; border-top: var(--dw-line); }
+.dw-api-member > h3 { margin-top: 16px; font-family: var(--dw-font-code); overflow-wrap: anywhere; }
+.dw-api-member > h3 a { text-decoration: none; }
+.dw-api-lines { margin: 0 0 var(--dw-size-space); padding: 0; list-style: none; font: 13px/22px var(--dw-font-code); }
+main .dw-api-lines li { margin: 0; padding: 6px 0; border-bottom: var(--dw-line); overflow-wrap: anywhere; white-space: pre-wrap; }
+.dw-api-list { margin: 0 0 var(--dw-size-space); }
+.dw-api-list > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 4px 24px; padding: 10px 0; border-bottom: var(--dw-line); }
+.dw-api-list dt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; min-width: 0; }
+.dw-api-list dt a { min-width: 0; text-decoration: none; }
+.dw-api-list dt a:hover code { border-color: var(--dw-color-text); }
+.dw-api-list dd { margin: 0; color: var(--dw-color-muted); font-size: 15px; line-height: 24px; }
+.dw-api-list dd p { margin: 0; }
+.dw-nav-more { font-style: italic; }
 .dw-problems { position: fixed; z-index: 3; right: 16px; bottom: 16px; width: min(520px, calc(100vw - 32px)); max-height: 40vh; overflow-y: auto; padding: 14px 16px; border: 1px solid var(--dw-color-danger); background: var(--dw-color-background); font-size: 14px; }
 .dw-problems ul { margin: 6px 0 0; }
 
@@ -283,6 +307,7 @@ main footer { margin-top: 64px; padding-top: 20px; border-top: var(--dw-line); c
 .dw-search-results > ul > li + li { border-top: var(--dw-line); }
 .dw-search-results a { display: block; font-size: 14px; line-height: 21px; text-decoration: none; }
 .dw-search-page { padding: 6px 16px; }
+.dw-search-kind { margin-left: 8px; color: var(--dw-color-muted); font: 12px/18px var(--dw-font-code); }
 .dw-search-path { display: block; color: var(--dw-color-muted); font: 12px/18px var(--dw-font-code); }
 .dw-search-results strong { display: block; font-weight: 500; }
 .dw-search-page strong { font-size: 15px; font-weight: 600; }
@@ -312,6 +337,9 @@ main footer { margin-top: 64px; padding-top: 20px; border-top: var(--dw-line); c
   .dw-actions { margin-top: 20px; }
   .dw-hero-footer { position: static; flex-wrap: wrap; gap: 4px 16px; margin-left: auto; }
   .dw-landing main { padding-top: 28px; }
+}
+@media (max-width: 640px) {
+  .dw-api-list > div { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 860px) {
   .dw-landing, .dw-doc { display: block; }

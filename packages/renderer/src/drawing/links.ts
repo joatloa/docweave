@@ -4,6 +4,10 @@ import type { PluginFileKind, RenderContext } from "./context.js";
 
 /** Turns a link that an author wrote in `fromFile` into the address to use on this page. */
 export function linkTo(href: string, context: RenderContext, fromFile = context.page.file): string {
+  if (href.startsWith("symbol:")) return symbolLink(decode(href.slice("symbol:".length)), context, fromFile);
+  // Docweave's own pages know where others are on the site, and not their files.
+  if (href.startsWith("route:")) return pageLink(href.slice("route:".length), context, undefined, fromFile);
+
   const target = resolveLink(href, fromFile, context.places);
   switch (target.kind) {
     case "external":
@@ -13,6 +17,26 @@ export function linkTo(href: string, context: RenderContext, fromFile = context.
     case "asset":
       context.references.addAsset(fromFile, target.file, target.path);
       return `${context.root}${encodePath(target.path)}`;
+  }
+}
+
+/** Links to the documentation of an API symbol, and remembers that the page mentions it. */
+export function symbolLink(name: string, context: RenderContext, fromFile = context.page.file): string {
+  const { symbols, references, page } = context;
+  const found = symbols?.find(name) ?? { mistake: `The link to the API symbol "${name}" needs an API reference, and this site has none` };
+  if ("mistake" in found) {
+    references.failures.push({ file: fromFile, message: found.mistake });
+    return "#";
+  }
+  if (!page.symbol) references.addMention(found.key, page);
+  return pageLink(found.route, context, found.anchor, fromFile);
+}
+
+function decode(text: string): string {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
   }
 }
 

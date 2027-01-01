@@ -1,7 +1,7 @@
 import { type FSWatcher, existsSync, watch } from "node:fs";
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
-import { dirname, resolve } from "node:path";
+import { basename, dirname, resolve } from "node:path";
 import type { Problem } from "@docweave/core";
 import { html, raw } from "@docweave/plugin";
 import { generateSite } from "../output/generate.js";
@@ -47,6 +47,7 @@ export async function createDevServer(root: string): Promise<DevServer> {
     const generated = await generateSite(project, { audience: "public", isPreview: true });
     files = withPreviewTools(generated.files, generated.problems);
     watchPlugins(project);
+    watchPackages(project);
     printProblems(generated.problems);
     return project;
   }
@@ -69,6 +70,7 @@ export async function createDevServer(root: string): Promise<DevServer> {
   // ----- Watching
   /** By folder. */
   const pluginWatchers = new Map<string, FSWatcher>();
+  const packageWatchers = new Map<string, FSWatcher>();
 
   /** The files beside a local plugin, such as its CSS, are part of it. */
   function watchPlugins({ config }: Project): void {
@@ -89,6 +91,17 @@ export async function createDevServer(root: string): Promise<DevServer> {
     }
   }
 
+  /** Code that an API reference is made from. */
+  function watchPackages({ reference }: Project): void {
+    const files = reference?.packages.flatMap(({ source }) => source.data.sources) ?? [];
+    for (const folder of new Set(files.map((file) => dirname(file)))) {
+      if (packageWatchers.has(folder) || !existsSync(folder)) continue;
+      const names = new Set(files.filter((file) => dirname(file) === folder).map((file) => basename(file)));
+      // Other files here can change all the time, such as those that a build writes.
+      packageWatchers.set(folder, watch(folder, (_, name) => void (name !== null && names.has(name) && scheduleRebuild())));
+    }
+  }
+
   // ----- Starting
   const site = createSiteServer((path) => files.get(path));
   const { docsFolders, configFolders } = await rebuild();
@@ -105,7 +118,7 @@ export async function createDevServer(root: string): Promise<DevServer> {
     server: site.server,
     close() {
       clearTimeout(timer);
-      for (const watcher of [...watchers, ...pluginWatchers.values()]) watcher.close();
+      for (const watcher of [...watchers, ...pluginWatchers.values(), ...packageWatchers.values()]) watcher.close();
       site.close();
     },
   };

@@ -14,10 +14,17 @@ export interface SiteContext {
   plugins: readonly { name: string; contributions: Contributions }[];
   /** Collects what the pages refer to. */
   references: References;
+  /** Finds API symbols by name, if the site has a reference. */
+  symbols?: SymbolFinder;
   /** Returns coloured HTML, or undefined to show the code plain. */
   highlight(code: string, language: string): string | undefined;
   /** Adds a plugin's file to the site, and returns its path inside `_docweave`. */
   publishPluginFile(plugin: string, file: FileUrl, kind: PluginFileKind): string;
+}
+
+/** `key` is the full name of a symbol, and the rest is where it is documented. */
+export interface SymbolFinder {
+  find(name: string): { key: string; route: string; anchor?: string } | { mistake: string };
 }
 
 /** Browser code is bundled. Other files are published as they are. */

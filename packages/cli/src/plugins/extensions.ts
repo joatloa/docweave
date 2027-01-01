@@ -1,5 +1,5 @@
 import { type BlockRegistry, type Problem, createBlockRegistry, readOptions, readTheme } from "@docweave/core";
-import { type Contributions, PLUGIN_API, type Plugin } from "@docweave/plugin";
+import { type BlockDefinition, type Contributions, PLUGIN_API, type Plugin } from "@docweave/plugin";
 import { builtInBlocks } from "@docweave/renderer";
 import { checkContributions } from "./contributions.js";
 import type { LoadedPlugin } from "./load-plugins.js";
@@ -27,6 +27,7 @@ export async function startPlugins(
   loaded: readonly LoadedPlugin[],
   themeSettings: Record<string, string>,
   problems: Problem[],
+  moreBlocks: readonly BlockDefinition[] = [],
 ): Promise<Extensions> {
   const plugins: ActivePlugin[] = [];
   for (const item of loaded) {
@@ -37,7 +38,7 @@ export async function startPlugins(
   const added = plugins.map(({ name, contributions }) => ({ plugin: name, blocks: contributions.blocks ?? [] }));
   return {
     plugins,
-    blocks: createBlockRegistry(builtInBlocks, added, problems),
+    blocks: createBlockRegistry([...builtInBlocks, ...moreBlocks], added, problems),
     themeProperties: { ...readPluginTheme(plugins, problems), ...themeSettings },
   };
 }

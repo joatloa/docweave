@@ -10,7 +10,7 @@ export async function listPlugins(root: string): Promise<number> {
   for (const { name, use, contributions } of extensions.plugins) {
     console.log(name === use ? name : `${name}  ${use}`);
     for (const [kind, items] of Object.entries(describeContributions(contributions))) {
-      console.log(`  ${kind.padEnd(9)}${items.join(", ")}`);
+      console.log(`  ${kind.padEnd(10)}${items.join(", ")}`);
     }
   }
 

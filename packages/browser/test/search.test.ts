@@ -85,3 +85,16 @@ test("results from the reader's library come first", async () => {
   expect((await routes())[0]).toBe("/a");
   expect(await routes("net")).toHaveLength(3);
 });
+
+test("the exact name of an API symbol comes before pages that use it", async () => {
+  const entries: SearchEntry[] = [
+    entry("/guide", "Spawn", "", "spawn spawn spawn and more about spawn"),
+    { ...entry("/api/runtime", "Runtime", "", "struct Runtime"), symbol: "struct" },
+    { ...entry("/api/runtime", "Runtime", "spawn", "Starts a task."), symbol: "method" },
+    { ...entry("/api/spawn", "spawn", "", "fn spawn()"), symbol: "function" },
+    { ...entry("/api/spawner", "Spawner", "", "struct Spawner"), symbol: "struct" },
+  ];
+  const { pages } = (await createSearch(entries))("spawn()");
+  expect(pages.map(({ route }) => route).slice(0, 2)).toEqual(["/api/spawn", "/api/runtime"]);
+  expect(pages[0]!.symbol).toBe("function");
+});

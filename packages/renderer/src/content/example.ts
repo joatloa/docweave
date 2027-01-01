@@ -15,6 +15,8 @@ export interface ExampleContext extends BlockContext<typeof options> {
   source: string;
   renderMarkdown(source: string): Html;
   renderCode(code: string, language: string, title?: string): Html;
+  /** Missing if the site has no API reference. */
+  symbolLink: ((name: string) => string) | undefined;
   exampleActions(example: Example, content: Html): Html;
 }
 
@@ -26,7 +28,7 @@ export const exampleBlock = defineBlock({
   render: (context) => renderExample(context as ExampleContext),
 });
 
-function renderExample({ options, source, link, icon, renderMarkdown, renderCode, exampleActions }: ExampleContext): Html {
+function renderExample({ options, source, link, icon, renderMarkdown, renderCode, symbolLink, exampleActions }: ExampleContext): Html {
   const { title, symbols = [], playground } = options;
   const { files, output, description } = parseExample(source);
   const example: Example = omitUndefined({ files, output, symbols, title, playground });
@@ -34,7 +36,10 @@ function renderExample({ options, source, link, icon, renderMarkdown, renderCode
   const openPlayground =
     playground !== undefined && html`<a href="${link(playground)}">Open playground${icon("arrow-up-right")}</a>`;
   const actions = exampleActions(example, html`${openPlayground}`);
-  const symbolList = symbols.map((symbol) => html`<code>${symbol}</code> `);
+  const symbolList = symbols.map((symbol) => {
+    const name = html`<code>${symbol}</code>`;
+    return symbolLink ? html`<a href="${symbolLink(symbol)}">${name}</a> ` : html`${name} `;
+  });
   const hasHeader = title !== undefined || !isEmpty(actions);
 
   return html`<section class="dw-example">

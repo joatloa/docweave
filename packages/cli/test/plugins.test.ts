@@ -331,7 +331,7 @@ test("the plugins command lists what each plugin adds", async () => {
   await write({ "docs/index.md": "", "docweave.yaml": "plugins: [./ext/local.js]", "ext/local.js": source("local") });
   const { code, output } = await docweave("plugins");
   expect(code).toBe(0);
-  expect(output).toBe("local  ./ext/local.js\n  blocks   local-hello\n  hooks    done\n");
+  expect(output).toBe("local  ./ext/local.js\n  blocks    local-hello\n  hooks     done\n");
 }, 20000);
 
 test("dev loads a plugin again when a file it imports changes", async () => {

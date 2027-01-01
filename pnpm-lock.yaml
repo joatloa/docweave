@@ -30,6 +30,31 @@ importers:
         specifier: ^13.0.0
         version: 13.0.0
 
+  packages/adapter-rust:
+    devDependencies:
+      docweave:
+        specifier: workspace:*
+        version: link:../cli
+
+  packages/adapter-typescript:
+    dependencies:
+      typescript:
+        specifier: ^7.1.2
+        version: 7.1.2
+    devDependencies:
+      docweave:
+        specifier: workspace:*
+        version: link:../cli
+
+  packages/api:
+    dependencies:
+      '@docweave/core':
+        specifier: workspace:*
+        version: link:../core
+      '@docweave/plugin':
+        specifier: workspace:*
+        version: link:../plugin
+
   packages/browser:
     dependencies:
       minisearch:
@@ -42,6 +67,9 @@ importers:
 
   packages/cli:
     dependencies:
+      '@docweave/api':
+        specifier: workspace:*
+        version: link:../api
       '@docweave/browser':
         specifier: workspace:*
         version: link:../browser

@@ -132,6 +132,26 @@ export interface LibraryConfig {
   repository?: string;
   links: SiteLink[];
   docs: string;
+  reference?: ReferenceSetting;
+}
+
+/** The API reference of a library. */
+export interface ReferenceSetting {
+  /** The folder inside the docs whose address it has. */
+  address: string;
+  packages: PackageSetting[];
+  /** The docs of other packages, by name. */
+  external: Record<string, string>;
+}
+
+export interface PackageSetting {
+  language: string;
+  /** From the library's folder. */
+  folder: string;
+  /** Its part of the address, if the author chose one. */
+  address?: string;
+  options: Record<string, unknown>;
+  line: number;
 }
 
 /** The project's `docweave.yaml`: what the site is, but never which pages it has. */
@@ -201,6 +221,7 @@ export interface SourcePage {
   source: string;
   settings: PageSettings;
   contents: Block[];
+  symbol?: Page["symbol"];
 }
 
 export interface PageSettings extends Inheritable {
@@ -272,6 +293,8 @@ export interface Page {
   contents: Block[];
   /** The source to publish beside the page, if it was written in Markdown. */
   markdown?: string;
+  /** What the page documents, if it is part of an API reference. */
+  symbol?: { kind: string; isModule: boolean };
   /** True for pages that Docweave makes itself, such as the overview of a folder without an index. */
   isGenerated: boolean;
 }
@@ -317,6 +340,8 @@ export interface SearchSection {
   /** Missing for the text above the first heading. */
   id?: string;
   heading: string;
+  /** The kind of API symbol that the heading names. */
+  symbol?: string;
   /** Without formatting. Every paragraph, table row or piece of code is a line. */
   text: string;
 }

@@ -1,5 +1,6 @@
 import type { BlockDefinition } from "./blocks.js";
 import type { Hooks } from "./hooks.js";
+import type { LanguageDefinition } from "./languages.js";
 import type { Html } from "./html.js";
 import type { OptionSchemas, OptionValues } from "./options.js";
 import type { Regions } from "./regions.js";
@@ -15,6 +16,8 @@ export interface Contributions {
   /** Each function receives a region's content so far and returns its new content. */
   regions?: { [Name in keyof Regions]?: (context: Regions[Name]) => Html };
   hooks?: Hooks;
+  /** Languages whose packages can have an API reference. */
+  languages?: readonly LanguageDefinition[];
 }
 
 export interface Plugin<S extends OptionSchemas = any> {

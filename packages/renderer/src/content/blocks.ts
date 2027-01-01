@@ -3,7 +3,7 @@ import { type BlockContext, type ChildBlock, type Html, html, isHtml, raw } from
 import type { RenderContext } from "../drawing/context.js";
 import { EMPTY, joinLines, lazy } from "../drawing/html.js";
 import { drawIcon } from "../drawing/icons.js";
-import { linkTo, pluginFileLink } from "../drawing/links.js";
+import { linkTo, pluginFileLink, symbolLink } from "../drawing/links.js";
 import { messageOf, renderRegionWith } from "../drawing/regions.js";
 import type { ExampleContext } from "./example.js";
 import { createMarkdown } from "./markdown.js";
@@ -77,7 +77,11 @@ export async function renderBlocks(
       childBlocks: block.children.map(childBlock),
       link: (href) => linkTo(href, context),
       icon: (name) => drawIcon(name, context),
-      heading: (text, level) => outline.addHeading(text, level),
+      heading(text, level, wantedId) {
+        const id = outline.addHeading(text, level, wantedId);
+        if (block.name === "api-member") outline.sections.at(-1)!.symbol = String(block.options.kind);
+        return id;
+      },
       uniqueId: () => `dw-block-${++idCount}`,
       page: viewPage(page),
       renderDefault() {
@@ -100,6 +104,7 @@ export async function renderBlocks(
       source: children.map((child) => (child.kind === "markdown" ? child.source : "")).join("\n\n"),
       renderMarkdown: markdown.render,
       renderCode: markdown.renderCode,
+      symbolLink: context.symbols && ((name) => symbolLink(name, context)),
       exampleActions: (example, content) => renderRegionWith("example-actions", context, content, { example }),
     };
   }

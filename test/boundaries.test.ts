@@ -13,13 +13,38 @@ async function importsOf(name: string): Promise<string[]> {
 }
 
 // A site must work without API extraction. See "Packages" in docs/internal/architecture.md.
-test.each(["core", "renderer", "browser", "cli"])("%s does not depend on API extraction", async (name) => {
+test.each(["core", "renderer", "browser", "cli", "api"])("%s does not depend on API extraction", async (name) => {
   const imports = await importsOf(name);
   expect(imports.length).toBeGreaterThan(0);
-  expect(imports.filter((path) => /^@docweave\/(api|adapter-)/.test(path))).toEqual([]);
+  expect(imports.filter((path) => /^docweave-|adapter-/.test(path))).toEqual([]);
+  // The exception is checked below.
+  if (name !== "cli") expect(imports).not.toContain("@docweave/api");
 });
 
-test.each(["plugin", "core", "renderer", "browser"])("%s has no file access", async (name) => {
+test("only one file loads the API package, and only when it is needed", async () => {
+  const source = join(packages, "cli/src");
+  const uses = [];
+  for (const file of (await readdir(source, { recursive: true })).filter((path) => path.endsWith(".ts"))) {
+    const text = await readFile(join(source, file), "utf8");
+    if (text.includes('"@docweave/api"')) uses.push(file.replaceAll("\\", "/"));
+    expect(text, file).not.toMatch(/^import (?!type).*"@docweave\/api"/m);
+  }
+  expect(uses).toEqual(["reference.ts"]);
+});
+
+// Everything that is special about a language is in its adapter.
+test("no language is named outside its adapter", async () => {
+  const named = [];
+  for (const name of ["core", "renderer", "browser", "api"]) {
+    const source = join(packages, name, "src");
+    for (const file of await readdir(source, { recursive: true })) {
+      if (file.endsWith(".ts") && /rustdoc|cargo|tsconfig|package\.json|(name|language) === "(rust|typescript)"/i.test(await readFile(join(source, file), "utf8"))) named.push(`${name}/${file}`);
+    }
+  }
+  expect(named).toEqual([]);
+});
+
+test.each(["plugin", "core", "renderer", "browser", "api"])("%s has no file access", async (name) => {
   expect((await importsOf(name)).filter((path) => path.startsWith("node:"))).toEqual([]);
 });
 
@@ -28,7 +53,7 @@ test.each(["plugin", "core", "renderer", "browser"])("%s has no file access", as
 test.each([
   ["core", ["model", "routes", "config", "content", "site"]],
   ["renderer", ["theme", "drawing", "content", "document"]],
-  ["cli", ["own-files", "plugins", "project", "output", "commands"]],
+  ["cli", ["own-files", "plugins", "reference", "project", "output", "commands"]],
 ])("folders in %s depend on each other in one direction", async (name, layers) => {
   const source = join(packages, name, "src");
   const layerOf = (file: string) => relative(source, file).split(/[\\/]/)[0]!.replace(/\.[jt]s$/, "");
@@ -52,7 +77,7 @@ test.each([
 // why its use is safe. See packages/renderer/src/drawing/html.ts.
 test("only a few files use HTML without escaping it", async () => {
   const uses = [];
-  for (const name of ["core", "renderer", "cli"]) {
+  for (const name of ["core", "renderer", "cli", "api"]) {
     const source = join(packages, name, "src");
     for (const file of await readdir(source, { recursive: true })) {
       if (file.endsWith(".ts") && /\braw\(/.test(await readFile(join(source, file), "utf8"))) uses.push(`${name}/${file.replaceAll("\\", "/")}`);

@@ -1,4 +1,4 @@
-import type { LibraryConfig, LibrarySetting, PluginSetting, Problem, SiteConfig, SiteLink } from "../model.js";
+import type { LibraryConfig, LibrarySetting, PackageSetting, PluginSetting, Problem, ReferenceSetting, SiteConfig, SiteLink } from "../model.js";
 import { normalizePath } from "../routes/places.js";
 import { Settings } from "./settings.js";
 import { readTheme } from "./theme.js";
@@ -7,7 +7,7 @@ import { cleanSource, isRecord, parseYaml } from "./yaml.js";
 const FILE = "docweave.yaml";
 
 /** What a library can say about itself. */
-const LIBRARY_KEYS = ["name", "description", "url", "repository", "links", "docs"];
+const LIBRARY_KEYS = ["name", "description", "url", "repository", "links", "docs", "reference"];
 
 /** What is the same in the whole site. */
 const PROJECT_KEYS = [
@@ -70,7 +70,44 @@ function readLibrary(settings: Settings, defaultName: string): LibraryConfig {
     repository: settings.url("repository"),
     links: settings.list("links", (items, index) => items.link(index)),
     docs: settings.text("docs") ?? "docs",
+    reference: readReference(settings),
   };
+}
+
+function readReference(settings: Settings): ReferenceSetting | undefined {
+  const reference = settings.group("reference", ["address", "packages", "external"]);
+  if (!reference) return undefined;
+
+  const packages = reference.list("packages", readPackage);
+  if (packages.length === 0 && !Array.isArray(reference.value("packages"))) {
+    return settings.report("reference", '"reference" needs `packages`, a list of what to document');
+  }
+  const address = reference.text("address") ?? "api";
+  if (!/^[a-z0-9][a-z0-9-]*$/i.test(address) || address === "index") {
+    return reference.report("address", `"${address}" can't be an address. Use letters, numbers and hyphens`);
+  }
+
+  const external: Record<string, string> = {};
+  const others = reference.group("external");
+  for (const name of Object.keys((reference.value("external") as object | undefined) ?? {})) {
+    const url = others?.url(name);
+    if (url !== undefined) external[name] = url;
+  }
+  return { address, packages, external };
+}
+
+function readPackage(items: Settings, index: number): PackageSetting | undefined {
+  const group = isRecord(items.value(index)) ? items.group(index, ["language", "folder", "address", "options"]) : undefined;
+  const language = group?.text("language");
+  if (!group || language === undefined) return items.report(index, "A package needs a `language`, and a `folder` if it isn't this one");
+
+  const address = group.text("address");
+  if (address !== undefined && !/^[a-z0-9][a-z0-9-]*$/i.test(address)) {
+    return group.report("address", `"${address}" can't be an address. Use letters, numbers and hyphens`);
+  }
+  // The language itself says which options it has.
+  const options = group.group("options") ? (group.value("options") as Record<string, unknown>) : {};
+  return { language, folder: group.text("folder") ?? ".", address, options, line: items.lineOf(index) };
 }
 
 function readLibraries(settings: Settings): LibrarySetting[] {

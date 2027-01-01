@@ -36,6 +36,8 @@ export interface SearchEntry {
   /** The heading's ID. Missing for text above the first heading. */
   id?: string;
   heading: string;
+  /** The kind of API symbol that the heading, or else the page, is about. */
+  symbol?: string;
   /** Every paragraph, table row or piece of code is a line. An excerpt in the results is part of one line. */
   text: string;
 }

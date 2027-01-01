@@ -7,15 +7,15 @@ export class Outline {
   private readonly usedIds = new Set<string>();
 
   /** Adds a heading to "On this page" and to search, and returns its ID. */
-  addHeading(text: string, level: 2 | 3): string {
-    const id = this.startSection(text);
+  addHeading(text: string, level: 2 | 3, wantedId?: string): string {
+    const id = this.startSection(text, wantedId);
     this.headings.push({ id, level, text });
     return id;
   }
 
   /** Adds a heading to search only, and returns its ID. */
-  startSection(heading: string): string {
-    const id = this.uniqueId(heading);
+  startSection(heading: string, wantedId?: string): string {
+    const id = this.uniqueId(wantedId ?? heading, wantedId !== undefined);
     this.sections.push({ id, heading, text: "" });
     return id;
   }
@@ -31,8 +31,8 @@ export class Outline {
     section.text += `${section.text === "" ? "" : continues ? " " : "\n"}${line}`;
   }
 
-  private uniqueId(text: string): string {
-    const words = text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
+  private uniqueId(text: string, isId = false): string {
+    const words = isId ? text : text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
     const base = words || "section";
     let id = base;
     for (let count = 2; this.usedIds.has(id); count++) id = `${base}-${count}`;
