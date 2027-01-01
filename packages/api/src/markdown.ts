@@ -1,9 +1,15 @@
-/** Splits Markdown into text and code blocks, so that code is never changed. */
+/** A code block. It ends at a fence that is at least as long as the first, or with the text. */
+const CODE_BLOCK = /^[ \t]*(`{3,}|~{3,})[^\n]*\n(?:[\s\S]*?^[ \t]*\1[`~]*[ \t]*$|[\s\S]*$(?![\s\S]))/gm;
+
+/** Changes the text of Markdown, and never the code blocks in it. */
 function mapText(markdown: string, change: (text: string) => string): string {
-  return markdown
-    .split(/(^[ \t]*(?:```|~~~)[^\n]*\n[\s\S]*?^[ \t]*(?:```|~~~)[ \t]*$)/m)
-    .map((part, index) => (index % 2 === 1 ? part : change(part)))
-    .join("");
+  let result = "";
+  let position = 0;
+  for (const { 0: block, index } of markdown.matchAll(CODE_BLOCK)) {
+    result += change(markdown.slice(position, index)) + block;
+    position = index + block.length;
+  }
+  return result + change(markdown.slice(position));
 }
 
 /** Lowers headings, so that those in a comment are inside the symbol's own. */

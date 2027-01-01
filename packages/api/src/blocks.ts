@@ -10,7 +10,8 @@ import { type BlockContext, type BlockDefinition, type Html, type Signature, htm
 export type DrawnSignature = readonly (string | { text: string; href: string })[];
 
 export interface SignatureOptions {
-  kind: string;
+  /** Missing for a member, as the heading above it says what it is. */
+  kind?: string;
   signatures: readonly DrawnSignature[];
   deprecated?: string;
 }
@@ -51,7 +52,9 @@ export const referenceBlocks: readonly BlockDefinition[] = [
     "api-signature",
     ({ kind, signatures, deprecated }, context) => {
       const code = signatures.map((signature) => html`<pre tabindex="0"><code>${drawSignature(signature, context)}</code></pre>`);
-      const caption = html`<figcaption>${kind.replaceAll("-", " ")}${deprecated !== undefined && html`<span>deprecated</span>`}</figcaption>`;
+      const isDeprecated = deprecated !== undefined;
+      const label = html`${kind?.replaceAll("-", " ")}${isDeprecated && html`<span>deprecated</span>`}`;
+      const caption = (kind !== undefined || isDeprecated) && html`<figcaption>${label}</figcaption>`;
       return html`<figure class="dw-signature">${caption}${code}</figure>`;
     },
     ({ signatures }) => signatures.map(textOf).join(" "),

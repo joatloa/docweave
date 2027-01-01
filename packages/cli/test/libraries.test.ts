@@ -1,7 +1,9 @@
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { createDevServer } from "../src/commands/dev.js";
 import { run } from "../src/index.js";
 
 let root: string;
@@ -153,3 +155,19 @@ test("pages lead to the files they were written in", async () => {
   // Nobody wrote the list of pages in a folder.
   expect(await edit("deep")).toBeUndefined();
 });
+
+test("dev notices changes in the docs and settings of every library", async () => {
+  await build(PROJECT);
+  const { server, close } = await createDevServer(root);
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const get = async (path: string) => (await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}${path}`)).text();
+  try {
+    expect(await get("/net/guides/retries/")).toContain("Try again");
+    await writeFile(join(root, "packages/acme-net/docs/guides/retries.md"), "Try once more");
+    await vi.waitFor(async () => expect(await get("/net/guides/retries/")).toContain("Try once more"), { timeout: 8000, interval: 50 });
+    await writeFile(join(root, "packages/core/docweave.yaml"), "name: Renamed");
+    await vi.waitFor(async () => expect(await get("/core/")).toContain("<title>Renamed</title>"), { timeout: 8000, interval: 50 });
+  } finally {
+    close();
+  }
+}, 20000);

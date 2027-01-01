@@ -3,7 +3,15 @@ type FindLink = (text: string) => string | undefined;
 
 /** Turns a documentation comment into Markdown that reads the same outside rustdoc. */
 export function describe(source: string, find: FindLink): string {
-  const parts = source.split(/(^[ \t]*(?:```|~~~)[\s\S]*?^[ \t]*(?:```|~~~)[ \t]*$)/m);
+  // A code block ends at a fence that is at least as long as its first, or with the text.
+  const blocks = [...source.matchAll(/^[ \t]*(`{3,}|~{3,})[^\n]*\n(?:[\s\S]*?^[ \t]*\1[`~]*[ \t]*$|[\s\S]*$(?![\s\S]))/gm)];
+  let position = 0;
+  const parts = blocks.flatMap(({ 0: block, index }) => {
+    const before = source.slice(position, index);
+    position = index + block.length;
+    return [before, block];
+  });
+  parts.push(source.slice(position));
   const isFence = (part: string) => /^[ \t]*(```|~~~)/.test(part);
   const addresses = new Map<string, string>();
   for (const part of parts) {

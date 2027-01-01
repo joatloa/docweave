@@ -9,12 +9,14 @@ import { describe } from "../src/docs.js";
 import { extract } from "../src/extract.js";
 
 const folder = fileURLToPath(new URL("./fixture", import.meta.url));
-const NO_OPTIONS = { features: undefined, toolchain: undefined, json: undefined };
+/** CI names one with the format that the adapter was made for. */
+const toolchain = process.env.DOCWEAVE_RUST_TOOLCHAIN;
+const NO_OPTIONS = { features: undefined, toolchain, json: undefined };
 
 // The crate is read with the real tool. Only computers without it skip this, and CI must have it.
 const hasNightly = (() => {
   try {
-    execFileSync("cargo", ["+nightly", "--version"], { stdio: "ignore" });
+    execFileSync("cargo", [`+${toolchain ?? "nightly"}`, "--version"], { stdio: "ignore", env: { ...process.env, RUSTUP_AUTO_INSTALL: "0" } });
     return true;
   } catch {
     return false;
@@ -118,6 +120,10 @@ test.each([
   ["`[Point]` [gone](crate::Gone) an [array] of", "`[Point]` gone an [array] of"],
 ])("links in %j", (source, expected) => {
   expect(docs(source)).toBe(expected);
+});
+
+test("a code block can end with a longer fence", () => {
+  expect(docs("```\nlet a = [Point];\n````\n[Point]")).toBe("```rust\nlet a = [Point];\n````\n[Point](symbol:Point)");
 });
 
 test("examples are Rust, without the lines that only make them compile", () => {

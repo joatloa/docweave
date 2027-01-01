@@ -189,7 +189,7 @@ class Settler implements SettledReference {
 
   private signature(entry: Entry): Block {
     const { kind, deprecated } = entry.symbol;
-    const options: SignatureOptions = { kind, signatures: this.signaturesOf(entry), ...(deprecated !== undefined && { deprecated }) };
+    const options: SignatureOptions = { ...(entry.anchor === undefined && { kind }), signatures: this.signaturesOf(entry), ...(deprecated !== undefined && { deprecated }) };
     return component("api-signature", { ...options }, []);
   }
 

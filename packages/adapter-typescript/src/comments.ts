@@ -87,7 +87,7 @@ function asExample(text: string): string {
 
 /** Writes `{@link Name}` as a Markdown link, or as code if it isn't a documented name. Code stays as it is. */
 function linkNames(text: string, find: FindSymbol): string {
-  return text.replace(/(```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]*`)|\{@link(code|plain)?\s+([^}]+)\}/g, (_, code, style, content) => {
+  return text.replace(/((`{3,}|~{3,})[\s\S]*?\2[`~]*|`[^`\n]*`)|\{@link(code|plain)?\s+([^}]+)\}/g, (_, code, _fence, style, content) => {
     if (code !== undefined) return code;
     const [, target = "", label] = /^(\S+?)(?:\s*\|\s*|\s+)?(?:(?<=[\s|])([\s\S]+))?$/.exec(content.trim()) ?? [];
     const shown = (label ?? target).trim();
