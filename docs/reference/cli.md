@@ -33,7 +33,7 @@ Previews the site at `http://localhost:4000` and updates it as you edit. Mistake
 
 The preview shows every page, including unlisted, internal and private ones. Only your computer can open it.
 
-It notices changes in `docs`, in `docweave.yaml` and in the folders of [local plugins](../extending/plugins.md). Restart it after changing the `docs` setting, or files elsewhere that a plugin reads.
+It notices changes in `docs`, in `docweave.yaml`, in the folders of [local plugins](../extending/plugins.md) and in the code of an [API reference](../writing/api-reference.md). Restart it after changing `docs` or `libraries`, or files elsewhere that a plugin reads.
 
 ## build
 
@@ -89,6 +89,7 @@ Commands end with the exit code `0` if all is well and `1` if there is a problem
 | `sitemap.xml` | For search engines, if `url` is set |
 | `_docweave/manifest.json` | Pages and navigation, for scripts and tools |
 | `_docweave/search.json` | Text for search |
+| `_docweave/api.json` | The symbols of an [API reference](../writing/api-reference.md), if there is one |
 | `_docweave/` | The theme, fonts, scripts and files of plugins |
 | `.nojekyll` | Makes GitHub Pages publish `_docweave` |
 
@@ -124,4 +125,40 @@ Use this file if a script needs to know what is on your site:
 }
 ```
 
-`pages` is in reading order. An item in `tabs` is a page, or a folder with `items` of its own. Values that aren't set, such as `description` and `icon`, are left out. `version` changes when the format does. The other files in `_docweave` can change in any release.
+`pages` is in reading order. An item in `tabs` is a page, or a folder with `items` of its own. Values that aren't set, such as `description` and `icon`, are left out. `version` changes when the format does.
+
+With [several libraries](../writing/libraries.md), `tabs` has only the project's own pages. `libraries` then lists the others as `{ name, description?, address, tabs }`, and a page in a library has its address as `library`.
+
+### api.json
+
+Use this file if a tool needs to know your API:
+
+```json title="_docweave/api.json"
+{
+  "version": 1,
+  "packages": [
+    {
+      "id": "typescript:my-library",
+      "name": "my-library",
+      "kind": "module",
+      "version": "1.0.0",
+      "language": "typescript",
+      "route": "/api/my-library",
+      "members": [
+        {
+          "id": "typescript:my-library/greet",
+          "name": "greet",
+          "kind": "function",
+          "route": "/api/my-library/function-greet",
+          "signatures": ["function greet(name: string): string"],
+          "docs": "Says hello."
+        }
+      ]
+    }
+  ]
+}
+```
+
+A package is a symbol like those in it. Besides these, a symbol can have `anchor`, `deprecated`, `source` and `members`. One that is only another name has `aliasOf`, and no address. `docs` is Markdown, in which links to symbols are written as `symbol:` and an ID. Each language has [its own kinds](./plugin-api.md#languages).
+
+The other files in `_docweave` can change in any release.

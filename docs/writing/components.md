@@ -1,5 +1,5 @@
 ---
-description: Tags for callouts, tabs, cards, steps, buttons and examples.
+description: Tags for callouts, tabs, cards, steps, terminals, examples and more.
 icon: blocks
 ---
 
@@ -20,7 +20,10 @@ A component has an opening tag, options, content and a closing tag. Options are 
 | [Cards](#cards) | Offer a choice of pages |
 | [Steps](#steps) | Explain something in order |
 | [Button](#button) | Lead to one important page |
+| [Accordion](#accordion) | Answer questions that only some readers have |
+| [Terminal](#terminal) | Show commands with what they print |
 | [Example](#example) | Show code with its result |
+| [Stats, logos and announcements](#for-a-homepage) | Introduce your project on a homepage |
 
 ## Callout
 
@@ -143,35 +146,82 @@ Use them sparingly. If everything stands out, nothing does.
 
 A button has no content, so close it with `/>`.
 
+## Accordion
+
+<Accordion>
+  <AccordionItem title="Does it work offline?">Yes. Everything is in your site.</AccordionItem>
+  <AccordionItem title="Can I open more than one?">Yes, each opens by itself.</AccordionItem>
+</Accordion>
+
+```md
+<Accordion>
+  <AccordionItem title="Does it work offline?">Yes. Everything is in your site.</AccordionItem>
+  <AccordionItem title="Can I open more than one?">Yes, each opens by itself.</AccordionItem>
+</Accordion>
+```
+
+| Option of `AccordionItem` | Value |
+|---|---|
+| `title` | The line that is always shown. Required |
+| `open` | Shows the content from the start. Optional |
+
+## Terminal
+
+<Terminal>
+
+```
+$ npm install my-library
+added 1 package
+$ npx my-library --version
+1.0.0
+```
+
+</Terminal>
+
+````md
+<Terminal>
+
+```
+$ npm install my-library
+added 1 package
+$ npx my-library --version
+1.0.0
+```
+
+</Terminal>
+````
+
+A line that starts with `$ ` is a command, and everything else is what it prints. The button copies only the commands. A command that ends with `\` goes on in the next line. `title` replaces the word "Terminal".
+
 ## Example
 
 An example shows code along with what it does. Text describes it, code blocks are its files, and a code block marked `output` is what it prints. Every part is optional.
 
-<Example title="Greet someone" symbols="greet">
+<Example title="Insert text safely" symbols="html">
 
-Pass a name to get a greeting.
+Values can't add HTML of their own.
 
-```ts title="greet.ts"
-console.log(greet("Ada"));
+```js title="safe.js"
+console.log(html`<p>${"<b>Hi</b>"}</p>`.toString());
 ```
 
 ```output
-Hello, Ada!
+<p>&lt;b&gt;Hi&lt;/b&gt;</p>
 ```
 
 </Example>
 
 ````md
-<Example title="Greet someone" symbols="greet">
+<Example title="Insert text safely" symbols="html">
 
-Pass a name to get a greeting.
+Values can't add HTML of their own.
 
-```ts title="greet.ts"
-console.log(greet("Ada"));
+```js title="safe.js"
+console.log(html`<p>${"<b>Hi</b>"}</p>`.toString());
 ```
 
 ```output
-Hello, Ada!
+<p>&lt;b&gt;Hi&lt;/b&gt;</p>
 ```
 
 </Example>
@@ -180,10 +230,46 @@ Hello, Ada!
 | Option | Value |
 |---|---|
 | `title` | A name for the example |
-| `symbols` | The parts of your API that it uses, separated by commas |
+| `symbols` | The parts of your API that it uses, separated by commas. They are links if your site has an [API reference](./api-reference.md#link-to-it) |
 | `playground` | A link to a place where readers can run it, such as a StackBlitz or Replit project |
 
 An example can contain only Markdown, not other components. Docweave doesn't run the code, so check the output yourself.
+
+## For a homepage
+
+<Announcement label="Version 2 is out" href="../roadmap.md" />
+
+<Stats>
+  <Stat value="2 ms" label="to start" />
+  <Stat value="0" label="dependencies" />
+</Stats>
+
+<Logos>
+  <Logo name="GitHub" icon="brand:github" href="https://github.com" />
+  <Logo name="Rust" icon="brand:rust" />
+</Logos>
+
+```md
+<Announcement label="Version 2 is out" href="../roadmap.md" />
+
+<Stats>
+  <Stat value="2 ms" label="to start" />
+  <Stat value="0" label="dependencies" />
+</Stats>
+
+<Logos>
+  <Logo name="GitHub" icon="brand:github" href="https://github.com" />
+  <Logo name="Rust" icon="brand:rust" />
+</Logos>
+```
+
+| Component | Options |
+|---|---|
+| `Announcement` | `label` and `href`, both required |
+| `Stat` | `value` and `label`, both required |
+| `Logo` | `name` is required. Add an `icon` or an `image`, and an `href` if it is a link |
+
+`Stats` can contain only `Stat`, and `Logos` only `Logo`. An `image` replaces the name, so it should show it.
 
 ## Rules
 

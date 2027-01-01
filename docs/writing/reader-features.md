@@ -20,6 +20,8 @@ Readers press Ctrl+K, or ⌘K on a Mac, or choose the search button. Each page i
 
 Search finds words in titles, descriptions, headings, text and code. The beginning of a word is enough, and so is a part of a name in code: "session" finds `revokeSession`. A page has to contain every word, though not all in one place. If nothing does, search looks for similar words, which helps with typing mistakes. It runs in the reader's browser, so nobody else sees what they type.
 
+In an [API reference](./api-reference.md), the exact name of a symbol comes first. On a site with [several libraries](./libraries.md), results from the one the reader is in do.
+
 To make your pages easy to find, use the words your readers would use, especially in headings. Unlisted pages are never in search, and neither are private and internal ones on your public site.
 
 ## Navigation
@@ -27,6 +29,8 @@ To make your pages easy to find, use the words your readers would use, especiall
 - **The sidebar** shows the current tab's pages. If it has more than four sections, they open one at a time.
 - **"On this page"** lists the second and third level headings, and marks where the reader is.
 - **Previous and next** links follow the order of the sidebar.
+- **"Edit this page"** leads to the page's file, if you [set where](../reference/docweave-file.md#edit-links).
+- **In a tab with more than 300 pages,** the sidebar shows the part around the current page.
 - **On small screens,** all of this moves into a menu.
 
 ## Page not found

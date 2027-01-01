@@ -16,10 +16,12 @@ icon: book-a
 | **Index** | The page at a folder's own address, from `index.md` |
 | **Internal site** | A second website for your team, with pages that the public one leaves out |
 | **Introduction panel** | The large panel beside a landing page. Its setting is called `hero` |
+| **Library** | Something your readers use and learn by itself. A site can have [several](../writing/libraries.md) |
 | **Manifest** | A file that lists the site's pages, for scripts |
 | **Option** | A value you give a component or plugin, such as `title="Hi"` |
 | **Plugin** | A file that adds something to Docweave |
 | **Region** | A named part of the page that a plugin can change, such as the footer |
+| **Symbol** | Something in your code that has a name, such as a function or type |
 | **Tab** | A main area of the site, in the header. Also a component for alternatives in a page |
 | **Template** | The layout of a page: `doc`, `page` or `landing` |
 | **Visibility** | Who can see a page |

@@ -2,7 +2,7 @@ node_modules/
 dist/
 dist-internal/
 _site/
-.package/
+.package*/
 *.tsbuildinfo
 .docweave/
 .DS_Store

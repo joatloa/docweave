@@ -75,4 +75,4 @@ Running code inside the page would need a panel under the code. That is a new re
 | Two packages that define the same block can't be used together | It happens in practice |
 | Plugins can't add templates | A layout that regions can't express |
 | The search engine can't be replaced | A real provider to test it with |
-| Block options can't hold groups | A block needs one |
+| Block options can't hold groups, except in blocks that Docweave makes itself | An author needs one |

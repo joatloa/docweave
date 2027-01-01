@@ -14,7 +14,7 @@ await rm(out, { recursive: true, force: true });
 await mkdir(out);
 
 // ----- Collect package dependencies
-const manifests = await Promise.all(["cli", "core", "renderer", "plugin"].map((name) => readJson(`packages/${name}/package.json`)));
+const manifests = await Promise.all(["cli", "api", "core", "renderer", "plugin"].map((name) => readJson(`packages/${name}/package.json`)));
 const dependencies = {};
 for (const manifest of manifests) {
   for (const [name, range] of Object.entries(manifest.dependencies ?? {})) {
@@ -73,5 +73,18 @@ await writeFile(join(out, "THIRD-PARTY-LICENSES.txt"), `dist/docweave-site.js co
 const readme = await readFile(join(root, "README.md"), "utf8");
 await writeFile(join(out, "README.md"), readme.replace(/\]\((?!https?:)([^)]+)\)/g, "](https://github.com/joatloa/docweave/blob/main/$1)"));
 
+// ----- Pack the languages
+// Each is a plugin with a package of its own, so a site installs only those it uses.
+for (const language of ["typescript", "rust"]) {
+  const source = `packages/adapter-${language}`;
+  const target = join(root, `.package-${language}`);
+  await rm(target, { recursive: true, force: true });
+  await cp(join(root, source, "dist"), join(target, "dist"), { recursive: true, filter: (path) => !/\.(d\.ts|map|tsbuildinfo)$/.test(path) });
+  await cp(join(root, "LICENSE"), join(target, "LICENSE"));
+  const { private: _, devDependencies: __, ...adapter } = await readJson(`${source}/package.json`);
+  const published = { ...adapter, repository: { ...repository, directory: source }, keywords: ["docweave", language, "api", "documentation"], engines };
+  await writeFile(join(target, "package.json"), `${JSON.stringify(published, null, 2)}\n`);
+}
+
 // ----- Report package result
-console.log(`Packed docweave ${version} in .package`);
+console.log(`Packed docweave ${version} in .package, and its languages beside it`);

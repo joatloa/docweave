@@ -4,7 +4,7 @@ description: Everything that docweave/plugin offers, field by field.
 icon: braces
 ---
 
-This page is for looking things up. To learn how to write a plugin, start with [Plugins](../extending/plugins.md).
+This page is for looking things up. The [API reference](symbol:docweave/plugin) has the exact types. To learn how to write a plugin, start with [Plugins](../extending/plugins.md).
 
 <Callout type="warning">
 This contract is experimental and can change until Docweave 1.0.
@@ -45,6 +45,7 @@ A `?` marks a field that can be left out.
 | `theme?` | One [theme](#theme) |
 | `regions?` | Functions by [region](../extending/regions-and-hooks.md#regions) name |
 | `hooks?` | Functions by [hook](#hooks) name |
+| `languages?` | A list of [languages](#languages) |
 
 ## Options
 
@@ -91,7 +92,7 @@ An option without `required: true` can be `undefined`.
 | `childBlocks` | A list of `{ name, options, children }`. For text, `name` is `"markdown"` |
 | `link(href)` | Text: the final address of a page or file |
 | `icon(name)` | HTML |
-| `heading(text, level)` | Text: the heading's ID. `level` is `2` or `3` |
+| `heading(text, level, id?)` | Text: the heading's ID. `level` is `2` or `3`. `id` replaces the one made from the text |
 | `uniqueId()` | Text that is unique on the page |
 | `page` | [This page](#page-and-site) |
 | `renderDefault()` | HTML of the built-in block that this one replaces |
@@ -117,15 +118,39 @@ All may be `async`.
 |---|---|---|
 | `pages` | `{ site }`, without `pages` and `navigation` | `{ file, source }` |
 | `validate` | `{ site, pages }` | `{ file, line?, message }` |
-| `search` | `{ site, entries }` | `{ route, page, id?, heading, text }` |
+| `search` | `{ site, entries }` | `{ route, page, library?, id?, heading, symbol?, text }` |
 | `files` | `{ site, pages }` | `{ path, contents }` |
 | `done` | `{ folder, files }` | Nothing |
 
-- In `pages`, `file` is a path inside the docs folder, and `source` is its text.
-- `validate` and `files` receive pages as `{ file, route, title, description?, markdown?, text }`. `markdown` is the source of a Markdown page, and `text` its words without formatting. `validate` also gets unlisted pages, and `files` doesn't. Generated pages are in neither.
-- In `search`, `page` is the page's title and `id` the heading's address. Text above the first heading has no `id`. Every paragraph, table row or piece of code is a line of `text`, and an excerpt is part of one line.
+- In `pages`, `file` is a path inside the docs folder, and `source` is its text. For a library, write the path from the project: `packages/core/docs/changelog.md`.
+- `validate` and `files` receive pages as `{ file, library?, route, title, description?, markdown?, text }`. `markdown` is the source of a Markdown page, and `text` its words without formatting. `validate` also gets unlisted pages, and `files` doesn't. Generated pages are in neither.
+- In `search`, `page` is the page's title and `id` the heading's address. Text above the first heading has no `id`. `symbol` is the kind of API symbol that an entry is about. Every paragraph, table row or piece of code is a line of `text`, and an excerpt is part of one line.
 - In `files`, `path` is inside the site and can't start with `_docweave/`. `contents` is text or a `Uint8Array`.
 - In `done`, `folder` is a full path, and `files` are the paths inside it.
+
+## Languages
+
+A language reads packages for the [API reference](../writing/api-reference.md). It only says what the code says. Docweave chooses addresses, draws the pages, checks the links and leaves out what an audience may not see.
+
+| Field | Type | Purpose |
+|---|---|---|
+| `name` | text | What authors write in `docweave.yaml` |
+| `code` | text | What its code blocks are called, for colours |
+| `kinds` | object | Its [kinds of symbols](symbol:SymbolKind), in the order readers see them |
+| `options?` | [options](#options) | Settings for each package |
+| `extract({ folder, options })` | function, may be `async` | Returns an [`ApiPackage`](symbol:ApiPackage). The message of an error is shown to the author |
+
+```js
+kinds: {
+  module: { title: "Modules", shownAs: "module" },
+  function: { title: "Functions", shownAs: "page" },
+  method: { title: "Methods", shownAs: "member" },
+}
+```
+
+`shownAs` is `module` for a folder with a list, `page` for a page of its own, `member` for a heading on the page of its owner, and `line` for only its signature there.
+
+An [`ApiSymbol`](symbol:ApiSymbol) has an `id`, a `name` and a `kind`, and usually `signatures`, `docs` and `members`. Keep IDs the same between versions, because addresses and links are made from them. In a [`Signature`](symbol:Signature), names that lead somewhere are objects instead of text.
 
 ## Theme
 
@@ -147,8 +172,9 @@ All may be `async`.
 | `site` | Holds |
 |---|---|
 | `name`, `description?`, `url?`, `repository?` | As in `docweave.yaml` |
-| `pages` | Listed pages in reading order, as `{ route, title, description? }` |
+| `pages` | Listed pages in reading order, as `{ route, title, description?, library? }` |
 | `navigation` | Tabs, as `{ label, items }` |
+| `libraries?` | [Libraries](../writing/libraries.md), as `{ name, description?, repository?, address, navigation }` |
 
 An item in the navigation is a page, `{ route, label, icon? }`, or a folder, `{ title, icon?, route?, items }`. Only folders have `items`. A [group](../writing/files-and-folders.md#groups) has no `route`.
 
@@ -166,4 +192,4 @@ Two files of one plugin can't have the same name, even in different folders.
 
 ## Types
 
-TypeScript users can import these too: `BlockContext`, `BlockDefinition`, `BuildResult`, `ChildBlock`, `Contributions`, `Example`, `FileUrl`, `FinishedPage`, `Hooks`, `Html`, `HtmlValue`, `NavigationItem`, `NewFile`, `NewPage`, `OptionSchema`, `OptionSchemas`, `OptionValues`, `PageHelpers`, `PageProblem`, `PageView`, `Plugin`, `RegionContext`, `RegionName`, `Regions`, `SearchEntry`, `SiteView`, `ThemeColor`, `ThemeDefinition` and `ThemeSettings`.
+TypeScript users can import these too: `ApiPackage`, `ApiSymbol`, `BlockContext`, `BlockDefinition`, `BuildResult`, `ChildBlock`, `Contributions`, `Example`, `ExtractInput`, `FileUrl`, `FinishedPage`, `Hooks`, `Html`, `HtmlValue`, `LanguageDefinition`, `LibraryView`, `Navigation`, `NavigationItem`, `NewFile`, `NewPage`, `OptionSchema`, `OptionSchemas`, `OptionValues`, `PageHelpers`, `PageProblem`, `PageView`, `Plugin`, `RegionContext`, `RegionName`, `Regions`, `SearchEntry`, `Signature`, `SiteView`, `SymbolKind`, `SymbolReference`, `ThemeColor`, `ThemeDefinition` and `ThemeSettings`.

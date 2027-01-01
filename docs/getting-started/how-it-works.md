@@ -57,6 +57,6 @@ Never edit `dist`. Every build replaces it.
 
 Docweave suits documentation for a library, tool or framework in any programming language. It isn't a general website builder, a blog, an online editor or a hosting service.
 
-API reference pages made from your code aren't available yet. The [roadmap](../roadmap.md) shows what works and what is coming.
+It can also make [API reference pages](../writing/api-reference.md) from TypeScript and Rust code. The [roadmap](../roadmap.md) shows what works and what is coming.
 
 If a word is new to you, look in the [glossary](../reference/glossary.md).

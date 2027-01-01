@@ -23,8 +23,8 @@ Folders become sections and files become pages. Add a file, and it has an addres
 - **Any language, any host.** It works for a library written in anything, and the result is plain files.
 - **Mistakes caught early.** A broken link stops the build and names the file.
 - **Room to grow.** Callouts, tabs, cards and examples are built in. Themes and plugins are there if you want them.
-
-API references generated from your code, inside the same website, are [the next big step](https://joatloa.github.io/docweave/roadmap/).
+- **API references from your code.** Everything a TypeScript or Rust package exports gets a page, in the same site and search as your guides.
+- **Several libraries in one site.** Each has its own docs folder, sidebar and place in the menu.
 
 ## Get started
 

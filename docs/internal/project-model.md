@@ -6,7 +6,8 @@ description: How one project can hold several libraries and serve several audien
 | Part | Status |
 |---|---|
 | One library, public and internal sites | Built |
-| Several libraries in a project | Designed, not built |
+| Several libraries in a project | Built |
+| One library as a site of its own | Designed, not built |
 | Links between separate projects | Direction only |
 
 ## The idea
@@ -41,51 +42,18 @@ Nothing changes. A project that lists no libraries *is* the library, and its aut
 
 ## Several libraries
 
-> Not built. This is the design to build from.
+Built. The [user guide](../writing/libraries.md) covers use. Behind it:
 
-### What the author creates
-
-```text
-docweave.yaml
-docs/                          the project: /, /guides/choosing
-packages/
-  core/
-    docweave.yaml              name and description (optional)
-    docs/                      /core, /core/install
-  networking/
-    docs/                      /networking
-```
-
-```yaml title="docweave.yaml"
-name: Acme
-libraries:
-  - packages/core
-  - packages/networking
-```
-
-- **A library's docs sit beside its code.** They follow the same rules as any `docs` folder, so a single-library project becomes a library by being listed.
-- **Its folder's name is its address.** `{ folder: packages/acme-core, address: core }` changes it.
-- **The list's order is the order readers see.**
-- **What belongs to the whole project goes in the project's own `docs/`:** the homepage, how to choose a library, guides that use several.
-- **The project's `docs/` can't also own a library's address.** A folder `docs/core` beside a library at `/core` is an ordinary conflict.
-
-### Which settings go where
-
-| Belongs to | Settings |
-|---|---|
-| A library's `docweave.yaml` | `name`, `description`, `url`, `repository`, `links`, `docs` |
-| The project only | `theme`, `plugins`, `stylesheet`, `logo`, `favicon`, `animations`, `action`, `social`, `out`, `libraries` |
-
-A project setting in a library's file is an error that says where it goes. One theme and one set of blocks therefore apply everywhere, and a page draws the same in every site. A library can't list libraries of its own.
-
-### What readers see
-
-- **Each library has its own space.** Its sidebar and header tabs are its own, built from its own `layout.yaml` files. They are the same in a shared site and alone.
-- **A menu beside the logo switches** between the project and its libraries.
-- **Search covers the whole site.** Results name their library, and those from the current one come first.
+- **A library's docs sit beside its code,** and follow the same rules as any `docs` folder. So a single-library project becomes a library by being listed.
+- **Each is built as if it were alone,** and then moved to its address. That is what makes it look the same in a shared site and by itself.
+- **One theme and one set of blocks apply everywhere,** so a page draws the same in every site. That is why a project setting in a library's file is an error.
+- **Every file has one name in the project.** Files of the project's own docs are named from that folder, as they always were, and those of a library from the project: `packages/core/docs/install.md`. Messages, links and plugins use the same names. See `core/src/routes/places.ts`.
 - **A library with no pages for this audience isn't there at all,** not even in the menu.
+- **Search picks the best results first,** and only then puts the current library at the top. A weak result there never hides a good one elsewhere.
 
 ### One library as a site of its own
+
+> Not built. This is the design to build from.
 
 `docweave build --library core` writes only that library, at `/` instead of `/core`, to `dist-core`. It keeps the project's look and uses the library's `name` and `url`. The command runs in the project, so links to the rest can still be checked.
 
@@ -93,17 +61,11 @@ A library that should share nothing is simply its own project. Running Docweave 
 
 ### Links between libraries
 
-Authors link to files, as everywhere else:
-
-```md
-[Retries](../../networking/docs/retries.md)
-```
-
-This works on a code host too. The build turns it into:
+A link to a file in another library becomes:
 
 | The target is | Result |
 |---|---|
-| In this site | A relative link |
+| In this site | A relative link. Built |
 | In another library of the project | Its public address: the library's `url`, or else the project's `url` with the library's address |
 | There, but neither `url` is set | An error that asks for one |
 | Internal, in a public build | An error, as within one library |
@@ -153,18 +115,3 @@ With libraries, the same rules apply inside each one. `visibility: internal` in 
 - **A shared site ties releases together.** Libraries with separate versions show their current docs side by side. A project that needs more publishes its libraries alone.
 - **Two places for a library's identity.** Its `docweave.yaml` can disagree with its `package.json`. Reading the name from there is possible later, but would tie a language-neutral file to one language.
 - **`--library` is a second way to build a library's folder.** It exists because only the project knows the shared look and the other libraries.
-
-## What it changes in the code
-
-Today one build has one docs folder, one plan and one navigation. A library adds another of each, so the change is from one to many, in the existing order of steps:
-
-| Step | Change |
-|---|---|
-| Read | `loadProject` reads several docs folders, so a project has several `SourceDocs`. A file is identified by library and path |
-| Routes | `planRoutes` runs per library, unchanged. A new step adds each library's address and finds conflicts between them |
-| Navigation | `buildSite` runs per library, unchanged, which is what makes a space look the same alone |
-| Links | `resolveLink` needs every docs folder, to know which library a path is in |
-| Output | The manifest and search entries gain a library. For one library they stay as they are |
-| `_public` | A library's own goes to the root of its address |
-
-Reference pages are added per library, so the read and route steps should exist before the API reference is built on them.

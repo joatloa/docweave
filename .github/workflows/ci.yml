@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # Its rustdoc writes the format that docweave-rust reads. Newer ones can write another.
+  DOCWEAVE_RUST_TOOLCHAIN: nightly-2026-12-08
+
 jobs:
   test:
     strategy:
@@ -21,6 +25,7 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
+      - run: rustup toolchain install ${{ env.DOCWEAVE_RUST_TOOLCHAIN }} --profile minimal
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm test

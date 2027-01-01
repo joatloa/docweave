@@ -90,6 +90,7 @@ execFileSync(
 try {
   const docweave = pack(join(root, ".package"));
   const diagram = pack(join(root, "extensions/diagram"));
+  const languages = ["typescript", "rust"].map((name) => pack(join(root, `.package-${name}`)).file);
 
   console.log(
     `Package: ${docweave.count} files, ${inMb(docweave.size)} to download, ${inMb(docweave.unpackedSize)} unpacked`,
@@ -97,17 +98,26 @@ try {
 
   await write({
     "package.json": JSON.stringify({ name: "someones-library", private: true }),
-    "docweave.yaml": "name: Someone's library\nplugins: [./extensions/hello.js, docweave-diagram]\n",
+    "docweave.yaml": "name: Someone's library\nplugins: [./extensions/hello.js, docweave-diagram, docweave-typescript, docweave-rust]\nlibraries: [js, rs]\n",
     "docs/index.md": "Start [here](./guides/start.md#set-up).\n\n<Hello name=\"npm\" />\n",
     "docs/guides/start.md": "## Set up\n\n![Logo](../_logo.svg)\n\n```rust\nfn main() {}\n```\n\n<Diagram title=\"Flow\">\n\n```mermaid\nflowchart LR\n  a --> b\n```\n\n</Diagram>\n",
     "docs/_logo.svg": '<svg xmlns="http://www.w3.org/2000/svg"/>',
+    // A library for each language. The one in Rust is read with the real tool.
+    "js/docweave.yaml": "reference: { packages: [{ language: typescript }] }\n",
+    "js/package.json": JSON.stringify({ name: "greeter", version: "1.0.0", types: "index.d.ts" }),
+    "js/index.d.ts": "/** Says hello. */\nexport declare function greet(name: Name): Promise<string>;\nexport type Name = string;\n",
+    "js/docs/index.md": "Call [greet](symbol:greet). In Rust: [Greeter](symbol:Greeter), or read [more](../../rs/docs/index.md).\n",
+    "rs/docweave.yaml": `reference: { packages: [{ language: rust, options: { toolchain: ${process.env.DOCWEAVE_RUST_TOOLCHAIN ?? "nightly"} } }] }\n`,
+    "rs/Cargo.toml": "[package]\nname = \"greeter-rs\"\nversion = \"1.0.0\"\nedition = \"2021\"\n[workspace]\n",
+    "rs/src/lib.rs": "/// Greets with a [`String`].\npub struct Greeter(pub String);\n",
+    "rs/docs/index.md": "Rust\n",
     "extensions/hello.js": 'import { definePlugin, html } from "docweave/plugin";\nexport default definePlugin({ name: "hello", api: 1, setup: () => ({ blocks: [{ name: "hello", options: { name: { kind: "text" } }, render: ({ options }) => html`<p>Hello ${options.name}</p>`, client: new URL("./hello.client.ts", import.meta.url) }] }) });\n',
     "extensions/hello.client.ts": "export default (element: HTMLElement): void => { element.title = 'ready'; };\n",
   });
 
   const install = (...files) => command(
     "npm",
-    ["install", "--no-audit", "--no-fund", "--prefer-offline", ...files],
+    ["install", "--no-audit", "--no-fund", ...files],
     project,
   );
 
@@ -124,7 +134,7 @@ try {
     );
   }
 
-  install(docweave.file, diagram.file);
+  install(docweave.file, diagram.file, ...languages);
 
   console.log(command("npx", ["docweave", "build"], project).trim());
 
@@ -223,10 +233,11 @@ async function checkSite(folder) {
       if (type === "text/html") {
         pages++;
 
-        for (const [, address] of text.matchAll(
-          /\s(?:href|src|data-source|data-dw-client)="([^"#]+)/g,
+        for (const [, tag, address] of text.matchAll(
+          /<([a-z]+)[^>]*?\s(?:href|src|data-source|data-dw-client)="([^"#]+)/g,
         )) {
-          found.push(address);
+          // A reader may follow a link to another site, but a page can't need one.
+          if (tag !== "a" || !/^https?:/.test(address)) found.push(address);
         }
       } else if (type === "text/css") {
         for (const [, address] of text.matchAll(
@@ -258,6 +269,11 @@ async function checkSite(folder) {
 
     if (!home.includes("Hello npm")) {
       throw new Error("The local plugin's block is missing");
+    }
+
+    const symbol = await (await fetch(`${origin}${base}js/api/greeter/function-greet/`)).text();
+    if (!symbol.includes("Says hello.") || !symbol.includes('type-Name/">Name</a>')) {
+      throw new Error("The API reference is missing or has no links");
     }
 
     console.log(

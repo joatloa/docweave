@@ -37,16 +37,19 @@ Three words are easy to mix up. **Visibility** is a page's own setting. **Audien
 |---|---|
 | `plugin` | The public contract, published as `docweave/plugin` |
 | `core` | The document model, and everything that makes a site from sources |
+| `api` | The [API reference](./api-reference.md), from symbols to pages |
 | `renderer` | Drawing a site: built-in blocks, regions, page layout, theme |
 | `browser` | Search, tabs, copy buttons, table of contents, starting interactive blocks |
 | `cli` | The commands, loading plugins, running hooks, reading and writing files |
+| `adapter-typescript`, `adapter-rust` | Plugins that read one language. Published as packages of their own |
 
-`extensions` holds the plugins of Docweave's own site. The API reference will add `api` and one `adapter-*` for each language.
+`extensions` holds the plugins of Docweave's own site.
 
 `test/boundaries.test.ts` enforces the rules between them:
 
-- Only `cli` accesses files.
+- Only `cli` and the adapters access files.
 - No other package imports an adapter, and a site without API reference never loads `api`.
+- Nothing outside an adapter depends on which language it is.
 - Only `cli/src/output/bundle.ts` knows which bundler is used.
 - `plugin` imports nothing, and Docweave's own plugins import only `docweave/plugin`.
 
@@ -58,7 +61,7 @@ A folder is one responsibility, and its lower neighbours don't know about it. Th
 |---|---|
 | `core` | `model.ts`, `routes`, `config`, `content`, `site` |
 | `renderer` | `theme`, `drawing`, `content`, `document` |
-| `cli` | `plugins`, `project.ts`, `output`, `commands` |
+| `cli` | `plugins`, `reference.ts`, `project.ts`, `output`, `commands` |
 
 | Folder | Holds |
 |---|---|
@@ -91,10 +94,10 @@ A new file goes in the folder of its subject. A new folder needs at least two fi
 
 ## A build
 
-1. **Find** every file in `docs/`, and add pages from plugins.
+1. **Find** every file in every docs folder, and add pages from plugins and from code.
 2. **Plan routes** from the paths alone, and report conflicts.
 3. **Read** pages and layouts, and report mistakes with their lines.
-4. **Build the site:** inheritance, visibility, order, tabs. Excluded pages end here.
+4. **Build the site,** one library at a time: inheritance, visibility, order, tabs. Excluded pages end here.
 5. **Render** a complete HTML file for every route.
 6. **Check** every link, heading, image and icon used while rendering.
 7. **Write,** only if there were no mistakes. Otherwise the last build stays.
@@ -173,6 +176,6 @@ The [command line page](../reference/cli.md#what-build-writes) lists the files. 
 
 ## The npm package
 
-Everything is published as `docweave`. `scripts/pack.mjs` merges the internal packages into it, because nobody should depend on them and the `@docweave` name on npm belongs to someone else. Libraries stay normal dependencies.
+Everything is published as `docweave`. `scripts/pack.mjs` merges the internal packages into it, because nobody should depend on them and the `@docweave` name on npm belongs to someone else. Libraries stay normal dependencies. Each language is a package of its own, so TypeScript's compiler is installed only by those who use it.
 
-`scripts/smoke-test.mjs` proves it in CI, on Linux and Windows. It installs the package in an empty project, builds a site with a local and a packaged plugin, and requests every file from a plain server in a subfolder. It fails if anything is missing or comes from another server.
+`scripts/smoke-test.mjs` proves it in CI, on Linux and Windows. It installs the package in an empty project, builds a site with a local and a packaged plugin, two libraries and a reference for each language, and requests every file from a plain server in a subfolder. It fails if anything is missing or comes from another server.

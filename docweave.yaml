@@ -3,9 +3,14 @@ description: Turns a docs folder into a complete website for your library.
 url: https://joatloa.github.io/docweave
 repository: https://github.com/joatloa/docweave
 favicon: _assets/favicon.svg
+edit: https://github.com/joatloa/docweave/edit/main
 links:
   - { label: Roadmap, href: roadmap.md }
   - { label: Command line, href: reference/cli.md }
 plugins:
   - ./extensions/theme-preview/index.js
   - ./extensions/diagram/index.js
+  - ./packages/adapter-typescript/dist/index.js
+reference:
+  packages:
+    - { language: typescript, folder: packages/cli }

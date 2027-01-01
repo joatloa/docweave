@@ -39,6 +39,7 @@ Most sites need only the first few lines. A misspelled setting stops the build a
 | `description` | A short summary of the project, for the homepage, search engines and `llms.txt`. |
 | `url` | The site's [public address](../getting-started/publishing.md#set-your-address). It starts with `https://`. |
 | `repository` | The address of the source code. Adds an icon that links to it. |
+| `edit` | Where files can be edited. Adds ["Edit this page"](#edit-links) to every page. |
 
 ### Appearance
 
@@ -57,6 +58,13 @@ Most sites need only the first few lines. A misspelled setting stops the build a
 | `action` | A highlighted link at the end of the header. |
 | `links` | Small links at the bottom of the introduction panel, and in the menu on small screens. |
 | `social` | Icons that link to your accounts. |
+
+### Contents
+
+| Setting | Purpose |
+|---|---|
+| `libraries` | [Libraries](../writing/libraries.md) that share this site. |
+| `reference` | An [API reference](../writing/api-reference.md) made from your code. |
 
 ### Building
 
@@ -82,6 +90,14 @@ social:
 ```
 
 Every link needs a `label` and an `href`, which is a web address or a file in the docs folder. In `social`, `icon` replaces the label, because only the icon is shown. Its `label` is what screen readers say, and is taken from the icon if missing.
+
+## Edit links
+
+```yaml
+edit: https://github.com/example/my-library/edit/main
+```
+
+The path of a page's file is added to this address, starting from the folder of `docweave.yaml`. So it works with any code host: for GitLab, use `https://gitlab.com/example/my-library/-/edit/main`. If the project is in a subfolder of its repository, add that folder at the end. Pages that no file exists for, such as those of an API reference, have no link.
 
 ## Icons
 

@@ -72,6 +72,7 @@ export default definePlugin({
 | `theme` | [Theme settings](./theme.md#theme-packages), CSS and fonts |
 | `regions` | [Parts of the page](./regions-and-hooks.md#regions) around the content |
 | `hooks` | [Steps in the build](./regions-and-hooks.md#hooks) |
+| `languages` | [Languages](../reference/plugin-api.md#languages) for the API reference |
 
 While `docweave dev` runs, it reloads a plugin when you edit it or anything in its folder. The [plugin API](../reference/plugin-api.md) lists everything that plugins can use.
 

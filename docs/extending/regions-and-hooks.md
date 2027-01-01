@@ -118,7 +118,7 @@ export default definePlugin({
 });
 ```
 
-`file` is where the page would be in the docs folder. It can also be a `layout.yaml`. `docweave dev` doesn't watch files outside `docs` and the plugin's folder, so restart it after editing the changelog.
+`file` is where the page would be in the docs folder. For a [library](../writing/libraries.md), write it from the project: `packages/core/docs/changelog.md`. It can also be a `layout.yaml`. `docweave dev` doesn't watch files outside `docs` and the plugin's folder, so restart it after editing the changelog.
 
 ### Check your own rules
 

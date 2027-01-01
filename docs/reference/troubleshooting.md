@@ -18,11 +18,23 @@ Docweave stops a build when something is wrong, so your readers never see it. Ea
 | `Link to a file outside the docs folder` | Move the file into `docs`, or link to it on your code host |
 | `This link type isn't allowed` | Use a page, or an address that starts with `https:`, `http:`, `mailto:` or `tel:` |
 
+### API reference
+
+| Message | What to do |
+|---|---|
+| `There is no API symbol called "x"` | Check the spelling and capitals. It may be internal, or not exported |
+| `"x" can be several API symbols` | Use one of the full names in the message |
+| `No plugin reads "x"` | Install the language's plugin and add it to `plugins` |
+| `x doesn't exist. Build the package first` | Run your package's build, or set [`entries`](../writing/api-reference.md#typescript-options) to its source files |
+| `… is read with the "nightly" toolchain` | Run the command in the message |
+| `This Rust writes version … of rustdoc's format` | Follow the advice in the message. See [Rust options](../writing/api-reference.md#rust-options) |
+
 ### Settings
 
 | Message | What to do |
 |---|---|
 | `Unknown setting "x"` | Check the spelling, and that the setting belongs in this file |
+| `"x" applies to the whole site` | Move it from the library's `docweave.yaml` to the project's |
 | `"x" goes under "defaults"` | Move it below `defaults:` in `layout.yaml`, and indent it |
 | `"title" must be text` | YAML read a number or date. Add quotes: `title: "2.0"` |
 | `"accent" must be a colour` | Add quotes. Without them, `#` starts a comment |

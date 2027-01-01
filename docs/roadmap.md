@@ -15,12 +15,13 @@ Docweave is an early version. This page says what you can rely on now and what i
 - Unlisted and private pages, and a separate site for internal docs
 - Checking for mistakes and broken links
 - `llms.txt` and Markdown versions of pages, for AI tools
-- Theme settings, and plugins for blocks, page regions and build steps
+- [API references](./writing/api-reference.md) for TypeScript and Rust, with links between guides, examples and code
+- [Several libraries](./writing/libraries.md) in one site, each with its own navigation
+- Theme settings, and plugins for blocks, page regions, build steps and languages
 
 ## Coming in 0.1.0
 
-- API references for TypeScript and Rust, inside the same website
-- Several libraries in one site, each with its own navigation
+- The first release on npm. Everything in it works today, and is being tried on more hosts and projects
 
 ## Before 1.0
 
