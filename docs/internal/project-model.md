@@ -3,13 +3,6 @@ title: Project model
 description: How one project can hold several libraries and serve several audiences.
 ---
 
-| Part | Status |
-|---|---|
-| One library, public and internal sites | Built |
-| Several libraries in a project | Built |
-| One library as a site of its own | Designed, not built |
-| Links between separate projects | Direction only |
-
 ## The idea
 
 Two questions are independent, so they get separate answers:
@@ -22,7 +15,7 @@ A **site** is one build of a project: some of its libraries, for one audience.
 | | Public | Internal |
 |---|---|---|
 | **All libraries** | `docweave build` | `docweave build --internal` |
-| **Only `core`** | `docweave build --library core` | `docweave build --library core --internal` |
+| **Only `core`** (not built) | `docweave build --library core` | `docweave build --library core --internal` |
 
 The table is never written down by the author. Libraries are listed in `docweave.yaml`, an audience is a setting on a page or folder, and the site is chosen by the command.
 
@@ -42,7 +35,7 @@ Nothing changes. A project that lists no libraries *is* the library, and its aut
 
 ## Several libraries
 
-Built. The [user guide](../writing/libraries.md) covers use. Behind it:
+The [user guide](../writing/libraries.md) covers use. Behind it:
 
 - **A library's docs sit beside its code,** and follow the same rules as any `docs` folder. So a single-library project becomes a library by being listed.
 - **Each is built as if it were alone,** and then moved to its address. That is what makes it look the same in a shared site and by itself.
@@ -65,7 +58,7 @@ A link to a file in another library becomes:
 
 | The target is | Result |
 |---|---|
-| In this site | A relative link. Built |
+| In this site | A relative link |
 | In another library of the project | Its public address: the library's `url`, or else the project's `url` with the library's address |
 | There, but neither `url` is set | An error that asks for one |
 | Internal, in a public build | An error, as within one library |
@@ -74,11 +67,13 @@ The target page and heading are checked in every case, because all libraries are
 
 ### Separate projects
 
-Libraries in different repositories can form an ecosystem without sharing a site. A project would name the address of another site, and links would resolve through that site's `manifest.json`. This is the same mechanism as linking to external API docs, so it is designed with that, in stage 2. Still open: how builds stay repeatable when the other site changes.
+> Not built, and only a direction.
+
+Libraries in different repositories can form an ecosystem without sharing a site. A project would name the address of another site, and links would resolve through that site's `manifest.json`. This is the same mechanism as linking to external API docs, so it is designed with that. Still open: how builds stay repeatable when the other site changes.
 
 ## Audiences
 
-Built. The [user guide](../writing/internal-docs.md) covers use.
+The [user guide](../writing/internal-docs.md) covers use.
 
 There are two, and one contains the other: internal readers see everything public ones do. That gives one rule for inheritance (the strictest wins) and one for links (never from public to internal).
 

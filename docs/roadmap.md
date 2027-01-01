@@ -3,7 +3,7 @@ template: landing
 tab: true
 ---
 
-Docweave is an early version. This page says what you can rely on now and what is planned. Plans can change, and there are no dates.
+Everything under "Works today" will be in 0.1.0, the first release on npm. The rest is planned. Plans can change, and there are no dates.
 
 ## Works today
 
@@ -18,10 +18,6 @@ Docweave is an early version. This page says what you can rely on now and what i
 - [API references](./writing/api-reference.md) for TypeScript and Rust, with links between guides, examples and code
 - [Several libraries](./writing/libraries.md) in one site, each with its own navigation
 - Theme settings, and plugins for blocks, page regions, build steps and languages
-
-## Coming in 0.1.0
-
-- The first release on npm. Everything in it works today, and is being tried on more hosts and projects
 
 ## Before 1.0
 

@@ -5,17 +5,14 @@ description: What gets built next, in which order, and what could go wrong.
 
 The public [roadmap](../roadmap.md) says what works today and what users can expect. This page has the order and the conditions.
 
-| Release | Promise |
-|---|---|
-| **v0.1.0** | A complete library website that any host can serve, with several libraries in one site and API references for TypeScript and Rust |
-| **v1.0** | Stable contracts, large sites, Python, separate sites that link to each other |
-
 ## Next
 
-1. **Try v0.1.0 on real hosts:** GitHub Pages, GitLab Pages, Netlify and S3. The package test only imitates one.
+1. **Try it on real hosts:** GitHub Pages, GitLab Pages, Netlify and S3. The package test only imitates one.
 2. **First npm alpha:** `docweave`, `docweave-typescript` and `docweave-rust`. `scripts/pack.mjs` prepares all three.
 
 ## v1.0
+
+Stable contracts, large sites, Python, and separate sites that link to each other.
 
 - `--library`, to publish one library as its own site
 - Links between separate projects, through their manifests
@@ -53,7 +50,5 @@ The public [roadmap](../roadmap.md) says what works today and what users can exp
 
 Checked on 2027-01-01.
 
-- **TypeScript:** the API in `typescript/sync` is new in 7.1. Only `adapter-typescript/src/extract.ts` uses it.
-- **Rust:** rustdoc's JSON needs a nightly toolchain and is at format 61. CI uses `nightly-2026-12-08`.
 - **Python:** Griffe 2.5.0 reads code without running it.
 - **Name:** `docweave` is free on npm but taken on PyPI.
